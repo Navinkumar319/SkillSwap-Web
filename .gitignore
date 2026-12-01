@@ -1,0 +1,29 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+
+# Environment & Local Secrets
+.env
+.env.*
+!.env.example
+**/application-local.properties
+
+# Backend (Maven / Java)
+skillswap-backend/target/
+skillswap-backend/uploads/
+*.jar
+*.war
+*.log
+
+# Frontend (Node / Vite)
+skillswap-frontend/node_modules/
+skillswap-frontend/dist/
+skillswap-frontend/dist-ssr/
+*.local
+
+# Local Database
+data/
