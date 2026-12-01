@@ -28,9 +28,12 @@ export default function LoginPage() {
       toast.success(`Welcome back, ${user.fullName?.split(' ')[0]}!`)
       navigate(user.onboardingCompleted ? from : '/onboarding', { replace: true })
     } catch (err) {
-      const msg = err.response?.status === 401
-        ? 'Invalid email or password'
-        : 'Login failed. Please try again.'
+      const msg = err.response?.data?.message
+        || (err.response?.status === 401 ? 'Invalid email or password' : null)
+        || (err.code === 'ECONNABORTED' ? 'Backend is waking up. Please try again in a few seconds.' : null)
+        || (!err.response ? 'Cannot reach backend server. Check VITE_API_URL & CORS settings.' : null)
+        || err.message
+        || 'Login failed. Please try again.'
       toast.error(msg)
     } finally {
       setLoading(false)

@@ -1,8 +1,14 @@
 import axios from 'axios'
 
+export function getApiBaseUrl() {
+  const raw = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
+  if (!raw) return '/api'
+  return raw.endsWith('/api') ? raw : `${raw}/api`
+}
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
-  timeout: 15000,
+  baseURL: getApiBaseUrl(),
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -26,7 +32,8 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('skillswap-token')
-      if (window.location.pathname !== '/login' && window.location.pathname !== '/') {
+      const path = window.location.pathname
+      if (path !== '/login' && path !== '/register' && path !== '/') {
         window.location.href = '/login'
       }
     }

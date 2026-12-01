@@ -25,7 +25,10 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password })
-    const { token: newToken, user: userData } = res.data
+    const { token: newToken, user: userData } = res.data || {}
+    if (!newToken || !userData) {
+      throw new Error('Backend did not return a login token. Check VITE_API_URL.')
+    }
     localStorage.setItem('skillswap-token', newToken)
     setToken(newToken)
     setUser(userData)
@@ -34,7 +37,10 @@ export function AuthProvider({ children }) {
 
   const register = async (data) => {
     const res = await api.post('/auth/register', data)
-    const { token: newToken, user: userData } = res.data
+    const { token: newToken, user: userData } = res.data || {}
+    if (!newToken || !userData) {
+      throw new Error('Backend did not return a registration token. Check VITE_API_URL.')
+    }
     localStorage.setItem('skillswap-token', newToken)
     setToken(newToken)
     setUser(userData)

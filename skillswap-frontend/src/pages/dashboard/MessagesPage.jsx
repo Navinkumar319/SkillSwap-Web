@@ -5,6 +5,7 @@ import { Send, Search, Video, MessageSquare, ArrowLeft } from 'lucide-react'
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { chatService, connectionService } from '../../services/authService'
+import { getApiBaseUrl } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 import Avatar from '../../components/common/Avatar'
 import { format } from 'date-fns'
@@ -135,7 +136,7 @@ export default function MessagesPage() {
 
   useEffect(() => {
     if (!user || !token) return
-    const wsBase = import.meta.env.VITE_API_URL || '/api'
+    const wsBase = getApiBaseUrl()
     const client = new Client({
       webSocketFactory: () => new SockJS(`${wsBase}/ws`),
       connectHeaders: {
