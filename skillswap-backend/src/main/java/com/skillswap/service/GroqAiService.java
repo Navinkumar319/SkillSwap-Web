@@ -270,10 +270,12 @@ public class GroqAiService {
         if (user.getBio() != null && !user.getBio().isBlank()) {
             map.put("bio", user.getBio());
         }
-        map.put("teachSkills", user.getTeachSkills().stream()
+        List<User.Skill> teachSkills = user.getTeachSkills() != null ? user.getTeachSkills() : List.of();
+        List<User.Skill> learnSkills = user.getLearnSkills() != null ? user.getLearnSkills() : List.of();
+        map.put("teachSkills", teachSkills.stream()
                 .map(s -> s.getName() + " (" + s.getLevel() + ")")
                 .collect(Collectors.toList()));
-        map.put("learnSkills", user.getLearnSkills().stream()
+        map.put("learnSkills", learnSkills.stream()
                 .map(s -> s.getName() + " (" + s.getLevel() + ")")
                 .collect(Collectors.toList()));
         if (user.getPreferences() != null) {
