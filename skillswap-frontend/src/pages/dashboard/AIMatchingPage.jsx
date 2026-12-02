@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Sparkles, MapPin, Star, Zap, BookOpen, Lightbulb, Send, Heart, Info, ChevronRight } from 'lucide-react'
-import { matchService, requestService } from '../../services/authService'
+import { Sparkles, MapPin, Star, Zap, BookOpen, Lightbulb, Send, Heart, Info, ChevronRight, CheckCircle2, MessageSquare, Clock } from 'lucide-react'
+import { matchService, requestService, fetchRelationshipSets, resolveRelationStatus } from '../../services/authService'
 import Avatar from '../../components/common/Avatar'
 import { SkeletonCard } from '../../components/common/LoadingSpinner'
 import toast from 'react-hot-toast'
@@ -26,17 +26,20 @@ function CompatibilityBar({ label, value, color }) {
   )
 }
 
-function MatchCard({ match, onRequest, onViewProfile }) {
+function MatchCard({ match, relationStatus, onRequest, onViewProfile, onMessage, onRespond }) {
   const [expanded, setExpanded] = useState(false)
   const [requesting, setRequesting] = useState(false)
+  const [sent, setSent] = useState(false)
   const [saved, setSaved] = useState(match.saved || false)
   const [message, setMessage] = useState('')
+  const status = sent ? 'PENDING_SENT' : (relationStatus || 'NONE')
 
   const handleRequest = async () => {
     if (!message.trim()) { toast.error('Add a message to your request'); return }
     setRequesting(true)
     try {
       await requestService.sendRequest(match.userId, message)
+      setSent(true)
       toast.success('Learning request sent!')
       setExpanded(false)
       onRequest(match.userId)
@@ -166,7 +169,52 @@ function MatchCard({ match, onRequest, onViewProfile }) {
 
       {/* Actions */}
       <AnimatePresence>
-        {!expanded ? (
+        {status === 'CONNECTED' ? (
+          <div className="flex gap-2">
+            <button
+              onClick={() => onMessage(match)}
+              className="flex-1 bg-brand-accent/10 text-brand-accent hover:bg-brand-accent hover:text-white rounded-xl text-sm py-2 font-semibold flex items-center justify-center gap-1.5 transition-all"
+            >
+              <CheckCircle2 size={14} /> Connected · <MessageSquare size={14} /> Message
+            </button>
+            <button
+              onClick={() => onViewProfile(match.userId)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-gray-200 dark:border-white/10 text-brand-muted hover:border-brand-primary hover:text-brand-primary transition-all text-sm"
+            >
+              View Profile <ChevronRight size={14} />
+            </button>
+          </div>
+        ) : status === 'PENDING_RECEIVED' ? (
+          <div className="flex gap-2">
+            <button
+              onClick={onRespond}
+              className="flex-1 bg-brand-primary/10 text-brand-primary hover:bg-brand-primary hover:text-white rounded-xl text-sm py-2 font-semibold flex items-center justify-center gap-1.5 transition-all"
+            >
+              <Clock size={14} /> Respond to Request
+            </button>
+            <button
+              onClick={() => onViewProfile(match.userId)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-gray-200 dark:border-white/10 text-brand-muted hover:border-brand-primary hover:text-brand-primary transition-all text-sm"
+            >
+              View Profile <ChevronRight size={14} />
+            </button>
+          </div>
+        ) : status === 'PENDING_SENT' ? (
+          <div className="flex gap-2">
+            <button
+              disabled
+              className="flex-1 bg-brand-accent/10 text-brand-accent rounded-xl text-sm py-2 font-semibold cursor-default"
+            >
+              ✓ Request Sent
+            </button>
+            <button
+              onClick={() => onViewProfile(match.userId)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-gray-200 dark:border-white/10 text-brand-muted hover:border-brand-primary hover:text-brand-primary transition-all text-sm"
+            >
+              View Profile <ChevronRight size={14} />
+            </button>
+          </div>
+        ) : !expanded ? (
           <div className="flex gap-2">
             <button
               onClick={() => setExpanded(true)}
@@ -218,10 +266,15 @@ function MatchCard({ match, onRequest, onViewProfile }) {
 export default function AIMatchingPage() {
   const navigate = useNavigate()
   const [matches, setMatches] = useState([])
+  const [relSets, setRelSets] = useState({ connectedIds: new Set(), sentIds: new Set(), receivedIds: new Set() })
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(true)
   const [minScore, setMinScore] = useState(0)
+
+  useEffect(() => {
+    fetchRelationshipSets().then(setRelSets)
+  }, [])
 
   const loadMatches = useCallback(async (targetPage = page) => {
     setLoading(true)
@@ -243,7 +296,7 @@ export default function AIMatchingPage() {
   }, [page, loadMatches])
 
   const handleRequestSent = (userId) => {
-    setMatches(prev => prev.filter(m => m.userId !== userId))
+    setRelSets(prev => ({ ...prev, sentIds: new Set(prev.sentIds).add(userId) }))
   }
 
   const displayedMatches = minScore > 0
@@ -324,7 +377,16 @@ export default function AIMatchingPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.1 }}
                 >
-                  <MatchCard match={match} onRequest={handleRequestSent} onViewProfile={(id) => navigate(`/dashboard/profile/${id}`)} />
+                  <MatchCard
+                    match={match}
+                    relationStatus={resolveRelationStatus(match, relSets)}
+                    onRequest={handleRequestSent}
+                    onViewProfile={(id) => navigate(`/dashboard/profile/${id}`)}
+                    onMessage={(m) => navigate('/dashboard/messages', {
+                      state: { startChatWith: { id: m.userId, fullName: m.fullName, avatarUrl: m.avatarUrl, isOnline: m.isOnline } },
+                    })}
+                    onRespond={() => navigate('/dashboard/requests')}
+                  />
                 </motion.div>
               ))}
             </div>

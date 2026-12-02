@@ -35,6 +35,10 @@ public class RequestService {
             throw new AppException("You already have a pending request to this user", HttpStatus.CONFLICT);
         }
 
+        if (requestRepository.existsByFromUserIdAndToUserIdAndStatus(toUserId, from.getId(), "PENDING")) {
+            throw new AppException("This user already sent you a pending request. Accept it in Learning Requests.", HttpStatus.CONFLICT);
+        }
+
         if (connectionRepository.findByUserIds(from.getId(), toUserId).isPresent()) {
             throw new AppException("You are already connected with this user", HttpStatus.CONFLICT);
         }

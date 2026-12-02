@@ -1,7 +1,10 @@
 package com.skillswap.service;
 
 import com.skillswap.dto.response.MatchResponse;
+import com.skillswap.model.LearningRequest;
 import com.skillswap.model.User;
+import com.skillswap.repository.ConnectionRepository;
+import com.skillswap.repository.LearningRequestRepository;
 import com.skillswap.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +29,21 @@ import java.util.stream.Collectors;
 public class MatchingService {
 
     private final UserRepository userRepository;
+    private final ConnectionRepository connectionRepository;
+    private final LearningRequestRepository requestRepository;
+
+    private record RelationshipLookup(
+            Set<String> connectedIds,
+            Set<String> sentPendingIds,
+            Set<String> receivedPendingIds
+    ) {
+        String statusFor(String targetUserId) {
+            if (connectedIds.contains(targetUserId)) return "CONNECTED";
+            if (sentPendingIds.contains(targetUserId)) return "PENDING_SENT";
+            if (receivedPendingIds.contains(targetUserId)) return "PENDING_RECEIVED";
+            return "NONE";
+        }
+    }
 
     // Level weights for experience comparison
     private static final Map<String, Integer> LEVEL_WEIGHTS = Map.of(
@@ -33,13 +51,14 @@ public class MatchingService {
     );
 
     public Page<MatchResponse> getRecommendations(User currentUser, Pageable pageable) {
+        RelationshipLookup relationships = buildRelationshipLookup(currentUser.getId());
         List<User> candidates = userRepository.findByIdNot(currentUser.getId())
                 .stream()
                 .filter(u -> u.isActive() && (!u.getTeachSkills().isEmpty() || !u.getLearnSkills().isEmpty()))
                 .collect(Collectors.toList());
 
         List<MatchResponse> scored = candidates.stream()
-                .map(candidate -> scoreMatch(currentUser, candidate))
+                .map(candidate -> scoreMatch(currentUser, candidate, relationships))
                 .filter(m -> m.getSkillScore() > 0 || m.getMutualScore() > 0)
                 .sorted(Comparator.comparingDouble(MatchResponse::getCompatibilityScore).reversed())
                 .collect(Collectors.toList());
@@ -55,6 +74,7 @@ public class MatchingService {
     }
 
     public Page<MatchResponse> discoverPeople(User currentUser, Map<String, Object> filters, Pageable pageable) {
+        RelationshipLookup relationships = buildRelationshipLookup(currentUser.getId());
         String query = filters != null && filters.get("query") != null
                 ? filters.get("query").toString().trim().toLowerCase() : "";
         String category = filters != null && filters.get("category") != null
@@ -81,7 +101,7 @@ public class MatchingService {
                 .collect(Collectors.toList());
 
         List<MatchResponse> results = candidates.stream()
-                .map(candidate -> scoreMatch(currentUser, candidate))
+                .map(candidate -> scoreMatch(currentUser, candidate, relationships))
                 .sorted(Comparator.comparingDouble(MatchResponse::getCompatibilityScore).reversed())
                 .collect(Collectors.toList());
 
@@ -94,14 +114,33 @@ public class MatchingService {
     }
 
     public MatchResponse getMatchScore(User currentUser, User targetUser) {
-        return scoreMatch(currentUser, targetUser);
+        RelationshipLookup relationships = buildRelationshipLookup(currentUser.getId());
+        return scoreMatch(currentUser, targetUser, relationships);
+    }
+
+    private RelationshipLookup buildRelationshipLookup(String currentUserId) {
+        Set<String> connectedIds = connectionRepository.findByUserId(currentUserId).stream()
+                .map(conn -> conn.getUserId1().equals(currentUserId) ? conn.getUserId2() : conn.getUserId1())
+                .collect(Collectors.toSet());
+
+        Set<String> sentPendingIds = requestRepository.findByFromUserIdOrderByCreatedAtDesc(currentUserId).stream()
+                .filter(r -> "PENDING".equalsIgnoreCase(r.getStatus()))
+                .map(LearningRequest::getToUserId)
+                .collect(Collectors.toSet());
+
+        Set<String> receivedPendingIds = requestRepository.findByToUserIdOrderByCreatedAtDesc(currentUserId).stream()
+                .filter(r -> "PENDING".equalsIgnoreCase(r.getStatus()))
+                .map(LearningRequest::getFromUserId)
+                .collect(Collectors.toSet());
+
+        return new RelationshipLookup(connectedIds, sentPendingIds, receivedPendingIds);
     }
 
     /**
      * Core matching algorithm — returns a MatchResponse with detailed compatibility breakdown.
      * To integrate an AI model: serialize both user profiles, call external API, parse response.
      */
-    private MatchResponse scoreMatch(User current, User candidate) {
+    private MatchResponse scoreMatch(User current, User candidate, RelationshipLookup relationships) {
         double skillScore = computeSkillCompatibility(current, candidate);
         double mutualScore = computeMutualExchangeScore(current, candidate);
         double availabilityScore = computeAvailabilityScore(current, candidate);
@@ -120,6 +159,8 @@ public class MatchingService {
                 .map(User.Skill::getName).limit(3).collect(Collectors.toList());
         List<String> wantNames = candidate.getLearnSkills().stream()
                 .map(User.Skill::getName).limit(3).collect(Collectors.toList());
+
+        String status = relationships.statusFor(candidate.getId());
 
         return MatchResponse.builder()
                 .userId(candidate.getId())
@@ -142,6 +183,8 @@ public class MatchingService {
                 .levelScore((int) Math.round(levelScore))
                 .matchExplanation(explanation)
                 .saved(current.getSavedProfiles().contains(candidate.getId()))
+                .connected("CONNECTED".equals(status))
+                .connectionStatus(status)
                 .build();
     }
 

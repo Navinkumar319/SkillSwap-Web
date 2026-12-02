@@ -78,3 +78,28 @@ export const reviewService = {
   getReviews: (userId) => api.get(`/reviews/${userId}`),
   getMyReviews: () => api.get('/reviews/mine'),
 }
+
+export async function fetchRelationshipSets() {
+  const [connRes, outRes, inRes] = await Promise.all([
+    connectionService.getConnections().catch(() => ({ data: [] })),
+    requestService.getOutgoing().catch(() => ({ data: [] })),
+    requestService.getIncoming().catch(() => ({ data: [] })),
+  ])
+  return {
+    connectedIds: new Set((connRes.data || []).map(c => c.connectedUser?.id).filter(Boolean)),
+    sentIds: new Set((outRes.data || []).filter(r => r.status === 'PENDING').map(r => r.toUser?.id || r.toUserId).filter(Boolean)),
+    receivedIds: new Set((inRes.data || []).filter(r => r.status === 'PENDING').map(r => r.fromUser?.id || r.fromUserId).filter(Boolean)),
+  }
+}
+
+export function resolveRelationStatus(person, sets) {
+  if (!person) return 'NONE'
+  if (person.connectionStatus) return person.connectionStatus
+  if (person.connected) return 'CONNECTED'
+  const id = person.userId || person.id
+  if (!id || !sets) return 'NONE'
+  if (sets.connectedIds?.has(id)) return 'CONNECTED'
+  if (sets.sentIds?.has(id)) return 'PENDING_SENT'
+  if (sets.receivedIds?.has(id)) return 'PENDING_RECEIVED'
+  return 'NONE'
+}

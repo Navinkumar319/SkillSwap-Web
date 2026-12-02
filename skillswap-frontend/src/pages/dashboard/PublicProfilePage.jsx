@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, MapPin, GraduationCap, Star, Zap, BookOpen, Lightbulb, Send, Heart, MessageSquare } from 'lucide-react'
-import { userService, matchService, requestService, reviewService } from '../../services/authService'
+import { ArrowLeft, MapPin, GraduationCap, Star, Zap, BookOpen, Lightbulb, Send, Heart, MessageSquare, CheckCircle2, Clock } from 'lucide-react'
+import { userService, matchService, requestService, reviewService, fetchRelationshipSets, resolveRelationStatus } from '../../services/authService'
 import Avatar from '../../components/common/Avatar'
 import { PageLoader } from '../../components/common/LoadingSpinner'
 import toast from 'react-hot-toast'
@@ -18,6 +18,7 @@ export default function PublicProfilePage() {
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [relationStatus, setRelationStatus] = useState('NONE')
 
   useEffect(() => {
     const load = async () => {
@@ -33,7 +34,16 @@ export default function PublicProfilePage() {
           const scoreRes = await matchService.getMatchScore(userId)
           setMatchInfo(scoreRes.data)
           setSaved(Boolean(scoreRes.data?.saved))
-        } catch {}
+          if (scoreRes.data?.connectionStatus || scoreRes.data?.connected) {
+            setRelationStatus(scoreRes.data.connectionStatus || 'CONNECTED')
+          } else {
+            const sets = await fetchRelationshipSets()
+            setRelationStatus(resolveRelationStatus({ userId }, sets))
+          }
+        } catch {
+          const sets = await fetchRelationshipSets()
+          setRelationStatus(resolveRelationStatus({ userId }, sets))
+        }
       } catch {
         toast.error('Profile not found')
         navigate('/dashboard/discover')
@@ -137,20 +147,35 @@ export default function PublicProfilePage() {
             </div>
 
             <div className="mt-5 flex flex-col sm:flex-row gap-3">
-              <input
-                value={message}
-                onChange={e => setMessage(e.target.value)}
-                placeholder={`Write a quick intro to ${profile.fullName?.split(' ')[0]}...`}
-                className="input-field text-sm flex-1"
-                disabled={sent}
-              />
-              <button
-                onClick={handleSendRequest}
-                disabled={sending || sent}
-                className="btn-primary text-sm flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-60"
-              >
-                <Send size={14} /> {sent ? 'Request Sent' : sending ? 'Sending...' : 'Send Request'}
-              </button>
+              {(sent ? 'PENDING_SENT' : relationStatus) === 'CONNECTED' ? (
+                <div className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-accent/10 text-brand-accent text-sm font-semibold">
+                  <CheckCircle2 size={16} /> Connected
+                </div>
+              ) : (sent ? 'PENDING_SENT' : relationStatus) === 'PENDING_RECEIVED' ? (
+                <button
+                  onClick={() => navigate('/dashboard/requests')}
+                  className="btn-primary text-sm flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <Clock size={14} /> Respond to Request
+                </button>
+              ) : (
+                <>
+                  <input
+                    value={message}
+                    onChange={e => setMessage(e.target.value)}
+                    placeholder={`Write a quick intro to ${profile.fullName?.split(' ')[0]}...`}
+                    className="input-field text-sm flex-1"
+                    disabled={sent || relationStatus === 'PENDING_SENT'}
+                  />
+                  <button
+                    onClick={handleSendRequest}
+                    disabled={sending || sent || relationStatus === 'PENDING_SENT'}
+                    className="btn-primary text-sm flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-60"
+                  >
+                    <Send size={14} /> {(sent || relationStatus === 'PENDING_SENT') ? '✓ Request Sent' : sending ? 'Sending...' : 'Send Request'}
+                  </button>
+                </>
+              )}
               <button
                 onClick={() => navigate('/dashboard/messages', { state: { startChatWith: profile } })}
                 className="btn-secondary text-sm flex items-center justify-center gap-2 whitespace-nowrap"

@@ -32,4 +32,6 @@ public class MatchResponse {
 
     private String matchExplanation;
     private boolean saved;
+    private boolean connected;
+    private String connectionStatus;
 }

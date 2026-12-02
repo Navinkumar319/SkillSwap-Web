@@ -1,20 +1,21 @@
 import React, { useState, useEffect } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Search, MapPin, Star, Zap, Send, Sparkles, Users } from 'lucide-react'
-import { matchService, requestService } from '../../services/authService'
+import { Search, MapPin, Star, Zap, Send, Sparkles, Users, CheckCircle2, MessageSquare, Clock } from 'lucide-react'
+import { matchService, requestService, fetchRelationshipSets, resolveRelationStatus } from '../../services/authService'
 import Avatar from '../../components/common/Avatar'
 import { SkeletonCard } from '../../components/common/LoadingSpinner'
 import toast from 'react-hot-toast'
 
 const CATEGORIES = ['All', 'Programming', 'Design', 'Data Science', 'Marketing', 'Communication', 'Business']
 
-function PersonCard({ person, onRequest, onView }) {
+function PersonCard({ person, relationStatus, onRequest, onView, onMessage, onRespond }) {
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const personId = person.userId || person.id
   const learnList = person.wantToLearn || person.learnSkills || []
   const score = person.compatibilityScore ?? person.matchScore
+  const status = sent ? 'PENDING_SENT' : (relationStatus || 'NONE')
 
   const handleRequest = async (e) => {
     e.stopPropagation()
@@ -91,17 +92,44 @@ function PersonCard({ person, onRequest, onView }) {
         </div>
       </div>
 
-      <button
-        onClick={handleRequest}
-        disabled={sending || sent}
-        className={`w-full flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold transition-all ${
-          sent
-            ? 'bg-brand-accent/10 text-brand-accent cursor-default'
-            : 'btn-primary'
-        }`}
-      >
-        {sending ? 'Sending...' : sent ? '✓ Request Sent' : <><Send size={14} /> Send Request</>}
-      </button>
+      {status === 'CONNECTED' ? (
+        <div className="flex gap-2">
+          <div className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-semibold bg-brand-accent/10 text-brand-accent">
+            <CheckCircle2 size={14} /> Connected
+          </div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              onMessage(person)
+            }}
+            className="px-3.5 py-2 rounded-xl bg-brand-primary/10 text-brand-primary hover:bg-brand-primary hover:text-white text-sm font-semibold flex items-center gap-1.5 transition-all"
+          >
+            <MessageSquare size={14} /> Message
+          </button>
+        </div>
+      ) : status === 'PENDING_RECEIVED' ? (
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            onRespond()
+          }}
+          className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold bg-brand-primary/10 text-brand-primary hover:bg-brand-primary hover:text-white transition-all"
+        >
+          <Clock size={14} /> Respond to Request
+        </button>
+      ) : (
+        <button
+          onClick={handleRequest}
+          disabled={sending || status === 'PENDING_SENT'}
+          className={`w-full flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-semibold transition-all ${
+            status === 'PENDING_SENT'
+              ? 'bg-brand-accent/10 text-brand-accent cursor-default'
+              : 'btn-primary'
+          }`}
+        >
+          {sending ? 'Sending...' : status === 'PENDING_SENT' ? '✓ Request Sent' : <><Send size={14} /> Send Request</>}
+        </button>
+      )}
     </motion.div>
   )
 }
@@ -110,10 +138,15 @@ export default function DiscoverPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const [people, setPeople] = useState([])
+  const [relSets, setRelSets] = useState({ connectedIds: new Set(), sentIds: new Set(), receivedIds: new Set() })
   const [search, setSearch] = useState(() => searchParams.get('q') || '')
   const [category, setCategory] = useState('All')
   const [onlineOnly, setOnlineOnly] = useState(false)
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchRelationshipSets().then(setRelSets)
+  }, [])
 
   useEffect(() => {
     const q = searchParams.get('q')
@@ -188,11 +221,24 @@ export default function DiscoverPage() {
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {people.map((person, i) => (
-            <motion.div key={person.userId || person.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-              <PersonCard person={person} onView={(id) => navigate(`/dashboard/profile/${id}`)} />
-            </motion.div>
-          ))}
+          {people.map((person, i) => {
+            const personId = person.userId || person.id
+            const relationStatus = resolveRelationStatus(person, relSets)
+            return (
+              <motion.div key={personId} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                <PersonCard
+                  person={person}
+                  relationStatus={relationStatus}
+                  onRequest={(id) => setRelSets(prev => ({ ...prev, sentIds: new Set(prev.sentIds).add(id) }))}
+                  onView={(id) => navigate(`/dashboard/profile/${id}`)}
+                  onMessage={(p) => navigate('/dashboard/messages', {
+                    state: { startChatWith: { id: personId, fullName: p.fullName, avatarUrl: p.avatarUrl, isOnline: p.isOnline } },
+                  })}
+                  onRespond={() => navigate('/dashboard/requests')}
+                />
+              </motion.div>
+            )
+          })}
         </div>
       )}
     </div>
