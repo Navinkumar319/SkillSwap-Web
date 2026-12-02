@@ -31,6 +31,7 @@ public class MatchingService {
     private final UserRepository userRepository;
     private final ConnectionRepository connectionRepository;
     private final LearningRequestRepository requestRepository;
+    private final GroqAiService groqAiService;
 
     private record RelationshipLookup(
             Set<String> connectedIds,
@@ -51,15 +52,27 @@ public class MatchingService {
     );
 
     public Page<MatchResponse> getRecommendations(User currentUser, Pageable pageable) {
+        return getRecommendations(currentUser, pageable, false);
+    }
+
+    public Page<MatchResponse> getRecommendations(User currentUser, Pageable pageable, boolean useAi) {
         RelationshipLookup relationships = buildRelationshipLookup(currentUser.getId());
-        List<User> candidates = userRepository.findByIdNot(currentUser.getId())
+        List<User> activeUsers = userRepository.findByIdNot(currentUser.getId())
                 .stream()
-                .filter(u -> u.isActive() && (!u.getTeachSkills().isEmpty() || !u.getLearnSkills().isEmpty()))
+                .filter(User::isActive)
                 .collect(Collectors.toList());
 
+        List<User> withSkills = activeUsers.stream()
+                .filter(u -> !u.getTeachSkills().isEmpty() || !u.getLearnSkills().isEmpty())
+                .collect(Collectors.toList());
+        List<User> candidates = withSkills.isEmpty() ? activeUsers : withSkills;
+
+        Map<String, GroqAiService.AiMatchEvaluation> aiEvaluations = useAi && groqAiService.isConfigured()
+                ? groqAiService.rankMatchesWithAi(currentUser, candidates)
+                : Collections.emptyMap();
+
         List<MatchResponse> scored = candidates.stream()
-                .map(candidate -> scoreMatch(currentUser, candidate, relationships))
-                .filter(m -> m.getSkillScore() > 0 || m.getMutualScore() > 0)
+                .map(candidate -> scoreMatch(currentUser, candidate, relationships, aiEvaluations.get(candidate.getId())))
                 .sorted(Comparator.comparingDouble(MatchResponse::getCompatibilityScore).reversed())
                 .collect(Collectors.toList());
 
@@ -101,7 +114,7 @@ public class MatchingService {
                 .collect(Collectors.toList());
 
         List<MatchResponse> results = candidates.stream()
-                .map(candidate -> scoreMatch(currentUser, candidate, relationships))
+                .map(candidate -> scoreMatch(currentUser, candidate, relationships, null))
                 .sorted(Comparator.comparingDouble(MatchResponse::getCompatibilityScore).reversed())
                 .collect(Collectors.toList());
 
@@ -115,7 +128,7 @@ public class MatchingService {
 
     public MatchResponse getMatchScore(User currentUser, User targetUser) {
         RelationshipLookup relationships = buildRelationshipLookup(currentUser.getId());
-        return scoreMatch(currentUser, targetUser, relationships);
+        return scoreMatch(currentUser, targetUser, relationships, null);
     }
 
     private RelationshipLookup buildRelationshipLookup(String currentUserId) {
@@ -140,20 +153,44 @@ public class MatchingService {
      * Core matching algorithm — returns a MatchResponse with detailed compatibility breakdown.
      * To integrate an AI model: serialize both user profiles, call external API, parse response.
      */
-    private MatchResponse scoreMatch(User current, User candidate, RelationshipLookup relationships) {
-        double skillScore = computeSkillCompatibility(current, candidate);
-        double mutualScore = computeMutualExchangeScore(current, candidate);
-        double availabilityScore = computeAvailabilityScore(current, candidate);
-        double levelScore = computeLevelCompatibility(current, candidate);
+    private MatchResponse scoreMatch(
+            User current,
+            User candidate,
+            RelationshipLookup relationships,
+            GroqAiService.AiMatchEvaluation aiEval
+    ) {
+        int skillScore;
+        int mutualScore;
+        int availabilityScore;
+        int levelScore;
+        int finalScore;
+        String explanation;
+        boolean aiPowered = aiEval != null;
 
-        // Weighted composite
-        double composite = (skillScore * 0.50)
-                + (mutualScore * 0.25)
-                + (availabilityScore * 0.15)
-                + (levelScore * 0.10);
+        if (aiEval != null) {
+            skillScore = aiEval.skillScore();
+            mutualScore = aiEval.mutualScore();
+            availabilityScore = aiEval.availabilityScore();
+            levelScore = aiEval.levelScore();
+            finalScore = aiEval.compatibilityScore();
+            explanation = aiEval.explanation() != null && !aiEval.explanation().isBlank()
+                    ? aiEval.explanation()
+                    : buildExplanation(current, candidate, finalScore);
+        } else {
+            double rawSkill = computeSkillCompatibility(current, candidate);
+            double rawMutual = computeMutualExchangeScore(current, candidate);
+            double rawAvailability = computeAvailabilityScore(current, candidate);
+            double rawLevel = computeLevelCompatibility(current, candidate);
 
-        int finalScore = (int) Math.round(composite);
-        String explanation = buildExplanation(current, candidate, finalScore);
+            skillScore = (int) Math.round(rawSkill);
+            mutualScore = (int) Math.round(rawMutual);
+            availabilityScore = (int) Math.round(rawAvailability);
+            levelScore = (int) Math.round(rawLevel);
+            finalScore = (int) Math.round(
+                    (rawSkill * 0.50) + (rawMutual * 0.25) + (rawAvailability * 0.15) + (rawLevel * 0.10)
+            );
+            explanation = buildExplanation(current, candidate, finalScore);
+        }
 
         List<String> teachNames = candidate.getTeachSkills().stream()
                 .map(User.Skill::getName).limit(3).collect(Collectors.toList());
@@ -177,14 +214,15 @@ public class MatchingService {
                 .teachSkills(teachNames)
                 .wantToLearn(wantNames)
                 .compatibilityScore(finalScore)
-                .skillScore((int) Math.round(skillScore))
-                .mutualScore((int) Math.round(mutualScore))
-                .availabilityScore((int) Math.round(availabilityScore))
-                .levelScore((int) Math.round(levelScore))
+                .skillScore(skillScore)
+                .mutualScore(mutualScore)
+                .availabilityScore(availabilityScore)
+                .levelScore(levelScore)
                 .matchExplanation(explanation)
                 .saved(current.getSavedProfiles().contains(candidate.getId()))
                 .connected("CONNECTED".equals(status))
                 .connectionStatus(status)
+                .aiPowered(aiPowered)
                 .build();
     }
 

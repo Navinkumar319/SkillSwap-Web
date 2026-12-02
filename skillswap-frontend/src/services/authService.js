@@ -79,6 +79,11 @@ export const reviewService = {
   getMyReviews: () => api.get('/reviews/mine'),
 }
 
+export const aiService = {
+  getStatus: () => api.get('/ai/status'),
+  chat: (message, history = []) => api.post('/ai/chat', { message, history }),
+}
+
 export async function fetchRelationshipSets() {
   const [connRes, outRes, inRes] = await Promise.all([
     connectionService.getConnections().catch(() => ({ data: [] })),

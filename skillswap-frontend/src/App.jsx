@@ -31,6 +31,7 @@ import { PageLoader } from './components/common/LoadingSpinner'
 
 const SkillsPage = lazy(() => import('./pages/dashboard/SkillsPage'))
 const DiscoverPage = lazy(() => import('./pages/dashboard/DiscoverPage'))
+const AiAssistantPage = lazy(() => import('./pages/dashboard/AiAssistantPage'))
 const ConnectionsPage = lazy(() => import('./pages/dashboard/ConnectionsPage'))
 const CalendarPage = lazy(() => import('./pages/dashboard/CalendarPage'))
 const ReviewsPage = lazy(() => import('./pages/dashboard/ReviewsPage'))
@@ -67,6 +68,7 @@ export default function App() {
                   <Route path="profile/:userId" element={<PublicProfilePage />} />
                   <Route path="skills" element={<SkillsPage />} />
                   <Route path="matching" element={<AIMatchingPage />} />
+                  <Route path="ai-assistant" element={<AiAssistantPage />} />
                   <Route path="discover" element={<DiscoverPage />} />
                   <Route path="requests" element={<RequestsPage />} />
                   <Route path="connections" element={<ConnectionsPage />} />

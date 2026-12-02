@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Sparkles, MapPin, Star, Zap, BookOpen, Lightbulb, Send, Heart, Info, ChevronRight, CheckCircle2, MessageSquare, Clock } from 'lucide-react'
+import { Sparkles, Bot, MapPin, Star, Zap, BookOpen, Lightbulb, Send, Heart, Info, ChevronRight, CheckCircle2, MessageSquare, Clock } from 'lucide-react'
 import { matchService, requestService, fetchRelationshipSets, resolveRelationStatus } from '../../services/authService'
 import Avatar from '../../components/common/Avatar'
 import { SkeletonCard } from '../../components/common/LoadingSpinner'
@@ -142,10 +142,10 @@ function MatchCard({ match, relationStatus, onRequest, onViewProfile, onMessage,
 
       {/* Compatibility breakdown */}
       <div className="space-y-2 mb-4">
-        <CompatibilityBar label="Skill Match" value={match.skillScore || 90} color="bg-brand-primary" />
-        <CompatibilityBar label="Mutual Exchange" value={match.mutualScore || 85} color="bg-brand-accent" />
-        <CompatibilityBar label="Availability" value={match.availabilityScore || 75} color="bg-blue-400" />
-        <CompatibilityBar label="Learning Level" value={match.levelScore || 88} color="bg-purple-400" />
+        <CompatibilityBar label="Skill Match" value={match.skillScore ?? 0} color="bg-brand-primary" />
+        <CompatibilityBar label="Mutual Exchange" value={match.mutualScore ?? 0} color="bg-brand-accent" />
+        <CompatibilityBar label="Availability" value={match.availabilityScore ?? 0} color="bg-blue-400" />
+        <CompatibilityBar label="Learning Level" value={match.levelScore ?? 0} color="bg-purple-400" />
       </div>
 
       {/* Stats */}
@@ -314,7 +314,7 @@ export default function AIMatchingPage() {
           </div>
           <p className="text-brand-muted">Personalized recommendations based on your skills and goals.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <select
             value={minScore}
             onChange={e => setMinScore(Number(e.target.value))}
@@ -324,6 +324,12 @@ export default function AIMatchingPage() {
             <option value={60}>60%+ Compatibility</option>
             <option value={80}>80%+ Top Matches</option>
           </select>
+          <button
+            onClick={() => navigate('/dashboard/ai-assistant')}
+            className="btn-secondary text-sm py-2 flex items-center gap-2"
+          >
+            <Bot size={14} /> Ask AI Coach
+          </button>
           <button
             onClick={() => {
               if (page === 0) loadMatches(0)
@@ -338,19 +344,29 @@ export default function AIMatchingPage() {
 
       {/* How scoring works */}
       <div className="card bg-gradient-to-r from-brand-primary/5 to-brand-accent/5 border border-brand-primary/20">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-brand-primary/20 flex items-center justify-center flex-shrink-0">
-            <Sparkles size={18} className="text-brand-primary" />
-          </div>
-          <div>
-            <h3 className="font-semibold text-brand-text dark:text-white mb-1">How Our AI Scoring Works</h3>
-            <p className="text-sm text-brand-muted leading-relaxed">
-              Compatibility scores are calculated using a weighted algorithm:
-              <span className="font-medium text-brand-primary"> Skill Match (50%)</span> +
-              <span className="font-medium text-brand-accent"> Mutual Exchange (25%)</span> +
-              <span className="font-medium text-blue-400"> Availability (15%)</span> +
-              <span className="font-medium text-purple-400"> Level Fit (10%)</span>
-            </p>
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-brand-primary/20 flex items-center justify-center flex-shrink-0">
+              <Sparkles size={18} className="text-brand-primary" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="font-semibold text-brand-text dark:text-white">How Our AI Scoring Works</h3>
+                {matches.some(m => m.aiPowered) && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent">
+                    Groq AI Active
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-brand-muted leading-relaxed">
+                Compatibility scores evaluate live users from MongoDB using
+                <span className="font-medium text-brand-primary"> Skill Match (50%)</span> +
+                <span className="font-medium text-brand-accent"> Mutual Exchange (25%)</span> +
+                <span className="font-medium text-blue-400"> Availability (15%)</span> +
+                <span className="font-medium text-purple-400"> Level Fit (10%)</span>
+                {matches.some(m => m.aiPowered) ? ' enhanced semantically with Groq AI.' : '.'}
+              </p>
+            </div>
           </div>
         </div>
       </div>

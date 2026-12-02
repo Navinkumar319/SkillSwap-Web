@@ -34,4 +34,5 @@ public class MatchResponse {
     private boolean saved;
     private boolean connected;
     private String connectionStatus;
+    private boolean aiPowered;
 }

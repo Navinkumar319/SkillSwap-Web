@@ -28,7 +28,7 @@ public class MatchingController {
             @AuthenticationPrincipal User user,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        Page<MatchResponse> results = matchingService.getRecommendations(user, PageRequest.of(page, size));
+        Page<MatchResponse> results = matchingService.getRecommendations(user, PageRequest.of(page, size), true);
         return ResponseEntity.ok(results);
     }
 
