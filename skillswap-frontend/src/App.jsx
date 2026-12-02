@@ -30,6 +30,7 @@ import { lazy, Suspense } from 'react'
 import { PageLoader } from './components/common/LoadingSpinner'
 
 const SkillsPage = lazy(() => import('./pages/dashboard/SkillsPage'))
+const MaterialsPage = lazy(() => import('./pages/dashboard/MaterialsPage'))
 const DiscoverPage = lazy(() => import('./pages/dashboard/DiscoverPage'))
 const AiAssistantPage = lazy(() => import('./pages/dashboard/AiAssistantPage'))
 const ConnectionsPage = lazy(() => import('./pages/dashboard/ConnectionsPage'))
@@ -67,6 +68,7 @@ export default function App() {
                   <Route path="profile" element={<ProfilePage />} />
                   <Route path="profile/:userId" element={<PublicProfilePage />} />
                   <Route path="skills" element={<SkillsPage />} />
+                  <Route path="materials" element={<MaterialsPage />} />
                   <Route path="matching" element={<AIMatchingPage />} />
                   <Route path="ai-assistant" element={<AiAssistantPage />} />
                   <Route path="discover" element={<DiscoverPage />} />

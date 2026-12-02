@@ -2,7 +2,7 @@ import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  LayoutDashboard, User, BookOpen, Sparkles, Bot, Users, Inbox, Link2,
+  LayoutDashboard, User, BookOpen, FileText, Sparkles, Bot, Users, Inbox, Link2,
   MessageSquare, Video, Calendar, Trophy, BarChart2, Star,
   Bell, Settings, LogOut, ChevronLeft, ChevronRight
 } from 'lucide-react'
@@ -15,6 +15,7 @@ const NAV = [
   { label: 'Overview', icon: LayoutDashboard, to: '/dashboard' },
   { label: 'My Profile', icon: User, to: '/dashboard/profile' },
   { label: 'My Skills', icon: BookOpen, to: '/dashboard/skills' },
+  { label: 'Materials', icon: FileText, to: '/dashboard/materials' },
   { label: 'AI Matching', icon: Sparkles, to: '/dashboard/matching' },
   { label: 'AI Chat', icon: Bot, to: '/dashboard/ai-assistant' },
   { label: 'Discover People', icon: Users, to: '/dashboard/discover' },

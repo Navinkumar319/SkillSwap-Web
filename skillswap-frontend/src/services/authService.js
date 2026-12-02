@@ -84,6 +84,13 @@ export const aiService = {
   chat: (message, history = []) => api.post('/ai/chat', { message, history }),
 }
 
+export const materialService = {
+  getMaterials: (params = {}) => api.get('/materials', { params }),
+  createMaterial: (formData) => api.post('/materials', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  getMaterialDetail: (id) => api.get(`/materials/${id}`),
+  deleteMaterial: (id) => api.delete(`/materials/${id}`),
+}
+
 export async function fetchRelationshipSets() {
   const [connRes, outRes, inRes] = await Promise.all([
     connectionService.getConnections().catch(() => ({ data: [] })),
