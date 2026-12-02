@@ -82,6 +82,9 @@ export const reviewService = {
 export const aiService = {
   getStatus: () => api.get('/ai/status'),
   chat: (message, history = []) => api.post('/ai/chat', { message, history }),
+  getSavedChats: () => api.get('/ai/saved'),
+  saveChat: (title, messages) => api.post('/ai/saved', { title, messages }),
+  deleteSavedChat: (id) => api.delete(`/ai/saved/${id}`),
 }
 
 export const materialService = {

@@ -33,6 +33,7 @@ const SkillsPage = lazy(() => import('./pages/dashboard/SkillsPage'))
 const MaterialsPage = lazy(() => import('./pages/dashboard/MaterialsPage'))
 const DiscoverPage = lazy(() => import('./pages/dashboard/DiscoverPage'))
 const AiAssistantPage = lazy(() => import('./pages/dashboard/AiAssistantPage'))
+const SavedAiChatsPage = lazy(() => import('./pages/dashboard/SavedAiChatsPage'))
 const ConnectionsPage = lazy(() => import('./pages/dashboard/ConnectionsPage'))
 const CalendarPage = lazy(() => import('./pages/dashboard/CalendarPage'))
 const ReviewsPage = lazy(() => import('./pages/dashboard/ReviewsPage'))
@@ -71,6 +72,7 @@ export default function App() {
                   <Route path="materials" element={<MaterialsPage />} />
                   <Route path="matching" element={<AIMatchingPage />} />
                   <Route path="ai-assistant" element={<AiAssistantPage />} />
+                  <Route path="ai-saved" element={<SavedAiChatsPage />} />
                   <Route path="discover" element={<DiscoverPage />} />
                   <Route path="requests" element={<RequestsPage />} />
                   <Route path="connections" element={<ConnectionsPage />} />

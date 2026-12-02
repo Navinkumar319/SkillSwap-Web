@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Bot, Send, Sparkles, Trash2, AlertTriangle, CheckCircle2, ArrowRight } from 'lucide-react'
+import {
+  Bot, Send, Sparkles, Plus, AlertTriangle, CheckCircle2,
+  ArrowRight, Bookmark, BookmarkPlus
+} from 'lucide-react'
 import { aiService } from '../../services/authService'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
@@ -9,10 +12,21 @@ import toast from 'react-hot-toast'
 export default function AiAssistantPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const storageKey = `skillswap-ai-active-chat-${user?.id || 'guest'}`
+
   const [status, setStatus] = useState({ loading: true, configured: false, model: 'qwen/qwen3.8-27b' })
-  const [messages, setMessages] = useState([])
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = localStorage.getItem(storageKey)
+      return saved ? JSON.parse(saved) : []
+    } catch {
+      return []
+    }
+  })
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+  const [savingChat, setSavingChat] = useState(false)
   const bottomRef = useRef(null)
 
   const firstLearnSkill = user?.learnSkills?.[0]?.name || 'a new skill'
@@ -24,6 +38,33 @@ export default function AiAssistantPage() {
     `Suggest a 60-minute agenda to teach ${firstTeachSkill}`,
     `Give me a hands-on project idea combining ${firstTeachSkill} and ${firstLearnSkill}`,
   ]
+
+  // Load saved conversation if opened from Saved AI Chats page
+  useEffect(() => {
+    const incoming = location.state?.loadMessages
+    if (Array.isArray(incoming) && incoming.length > 0) {
+      setMessages(incoming)
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(incoming))
+      } catch {}
+    } else {
+      try {
+        const saved = localStorage.getItem(storageKey)
+        if (saved) setMessages(JSON.parse(saved))
+      } catch {}
+    }
+  }, [storageKey, location.state])
+
+  // Persist active chat across route changes
+  useEffect(() => {
+    try {
+      if (messages.length > 0) {
+        localStorage.setItem(storageKey, JSON.stringify(messages))
+      } else {
+        localStorage.removeItem(storageKey)
+      }
+    } catch {}
+  }, [messages, storageKey])
 
   useEffect(() => {
     aiService.getStatus()
@@ -43,7 +84,11 @@ export default function AiAssistantPage() {
     const text = (textOverride ?? input).trim()
     if (!text || sending) return
 
-    const userTurn = { role: 'user', content: text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+    const userTurn = {
+      role: 'user',
+      content: text,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    }
     const historyForApi = messages.map(m => ({ role: m.role, content: m.content }))
 
     setMessages(prev => [...prev, userTurn])
@@ -78,6 +123,49 @@ export default function AiAssistantPage() {
     }
   }
 
+  const handleSaveConversation = async () => {
+    const cleanMessages = messages.filter(m => !m.isError)
+    if (cleanMessages.length === 0 || savingChat) {
+      toast.error('Nothing to save yet')
+      return
+    }
+    setSavingChat(true)
+    try {
+      await aiService.saveChat('', cleanMessages)
+      toast.success('Chat saved!')
+      navigate('/dashboard/ai-saved')
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save chat')
+    } finally {
+      setSavingChat(false)
+    }
+  }
+
+  const handleSaveSingleReply = async (index) => {
+    const target = messages[index]
+    if (!target || target.isError || savingChat) return
+    const prevUser = index > 0 && messages[index - 1]?.role === 'user' ? messages[index - 1] : null
+    const snippet = prevUser ? [prevUser, target] : [target]
+
+    setSavingChat(true)
+    try {
+      await aiService.saveChat('', snippet)
+      toast.success('Message saved!')
+      navigate('/dashboard/ai-saved')
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save message')
+    } finally {
+      setSavingChat(false)
+    }
+  }
+
+  const handleNewChat = () => {
+    setMessages([])
+    try {
+      localStorage.removeItem(storageKey)
+    } catch {}
+  }
+
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -97,7 +185,7 @@ export default function AiAssistantPage() {
             <h1 className="text-2xl font-extrabold text-brand-text dark:text-white">AI Skill Coach</h1>
           </div>
           <p className="text-brand-muted text-sm">
-            Chat with Groq AI for personalized skill roadmaps, partner recommendations, and session agendas.
+            Chat with Groq AI — your active chat stays saved while you switch pages, or click Save Chat to archive it.
           </p>
         </div>
 
@@ -115,6 +203,19 @@ export default function AiAssistantPage() {
             </span>
           )}
           <button
+            onClick={handleSaveConversation}
+            disabled={messages.filter(m => !m.isError).length === 0 || savingChat}
+            className="px-3.5 py-1.5 rounded-xl bg-brand-primary/10 text-brand-primary hover:bg-brand-primary hover:text-white text-xs font-semibold transition-colors flex items-center gap-1.5 disabled:opacity-45"
+          >
+            <BookmarkPlus size={14} /> {savingChat ? 'Saving...' : 'Save Chat'}
+          </button>
+          <button
+            onClick={() => navigate('/dashboard/ai-saved')}
+            className="px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 text-xs font-semibold text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-colors flex items-center gap-1.5"
+          >
+            <Bookmark size={13} /> Saved Chats
+          </button>
+          <button
             onClick={() => navigate('/dashboard/matching')}
             className="px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 text-xs font-semibold text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-colors flex items-center gap-1.5"
           >
@@ -122,10 +223,10 @@ export default function AiAssistantPage() {
           </button>
           {messages.length > 0 && (
             <button
-              onClick={() => setMessages([])}
-              className="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 text-xs font-semibold text-brand-muted hover:text-red-500 hover:border-red-300 transition-colors flex items-center gap-1"
+              onClick={handleNewChat}
+              className="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 text-xs font-semibold text-brand-muted hover:text-brand-primary hover:border-brand-primary transition-colors flex items-center gap-1"
             >
-              <Trash2 size={13} /> Clear
+              <Plus size={13} /> New Chat
             </button>
           )}
         </div>
@@ -198,11 +299,20 @@ export default function AiAssistantPage() {
                   >
                     {msg.content}
                     <div
-                      className={`text-[10px] mt-1.5 ${
-                        msg.role === 'user' ? 'text-white/70 text-right' : 'text-brand-muted'
+                      className={`flex items-center justify-between gap-3 text-[10px] mt-1.5 ${
+                        msg.role === 'user' ? 'text-white/70 justify-end' : 'text-brand-muted'
                       }`}
                     >
-                      {msg.time}
+                      <span>{msg.time}</span>
+                      {msg.role === 'assistant' && !msg.isError && (
+                        <button
+                          type="button"
+                          onClick={() => handleSaveSingleReply(idx)}
+                          className="inline-flex items-center gap-1 text-brand-primary hover:underline font-medium"
+                        >
+                          <BookmarkPlus size={11} /> Save
+                        </button>
+                      )}
                     </div>
                   </div>
                 </motion.div>
