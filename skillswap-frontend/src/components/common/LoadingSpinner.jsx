@@ -23,17 +23,7 @@ export function PageLoader() {
           transition={{ repeat: Infinity, duration: 1.5 }}
           className="w-16 h-16 mx-auto"
         >
-          <svg viewBox="0 0 44 44" fill="none">
-            <defs>
-              <linearGradient id="logoGradLoader" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#7657F6" />
-                <stop offset="100%" stopColor="#23CBA7" />
-              </linearGradient>
-            </defs>
-            <rect width="44" height="44" rx="12" fill="url(#logoGradLoader)" />
-            <path d="M12 22C12 22 16 14 22 14C28 14 32 22 32 22C32 22 28 30 22 30C16 30 12 22 12 22Z" stroke="white" strokeWidth="2.5" fill="none" strokeLinejoin="round"/>
-            <circle cx="22" cy="22" r="4" fill="white" />
-          </svg>
+          <img src="/logo.png" alt="SkillSwap" className="w-full h-full object-contain" />
         </motion.div>
         <p className="text-brand-muted font-medium">Loading SkillSwap...</p>
         <div className="w-32 h-1 bg-brand-primary/20 rounded-full mx-auto overflow-hidden">
