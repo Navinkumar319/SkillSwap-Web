@@ -9,7 +9,7 @@ import toast from 'react-hot-toast'
 export default function AiAssistantPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [status, setStatus] = useState({ loading: true, configured: false, model: 'llama-3.3-70b-versatile' })
+  const [status, setStatus] = useState({ loading: true, configured: false, model: 'qwen/qwen3.8-27b' })
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
@@ -30,9 +30,9 @@ export default function AiAssistantPage() {
       .then(res => setStatus({
         loading: false,
         configured: Boolean(res.data?.configured),
-        model: res.data?.model || 'llama-3.3-70b-versatile',
+        model: res.data?.model || 'qwen/qwen3.8-27b',
       }))
-      .catch(() => setStatus({ loading: false, configured: false, model: 'llama-3.3-70b-versatile' }))
+      .catch(() => setStatus({ loading: false, configured: false, model: 'qwen/qwen3.8-27b' }))
   }, [])
 
   useEffect(() => {

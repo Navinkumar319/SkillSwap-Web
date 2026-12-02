@@ -29,6 +29,11 @@ import java.util.stream.Collectors;
 public class GroqAiService {
 
     private static final String GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+    private static final List<String> FALLBACK_MODELS = List.of(
+            "qwen/qwen3.8-27b",
+            "openai/gpt-oss-120b",
+            "allam-2-7b"
+    );
 
     private final ObjectMapper objectMapper;
     private final UserRepository userRepository;
@@ -40,7 +45,7 @@ public class GroqAiService {
     @Value("${app.groq.api-key:}")
     private String apiKey;
 
-    @Value("${app.groq.model:llama-3.3-70b-versatile}")
+    @Value("${app.groq.model:qwen/qwen3.8-27b}")
     private String model;
 
     public record AiMatchEvaluation(
@@ -217,9 +222,40 @@ public class GroqAiService {
             double temperature,
             int maxTokens
     ) {
+        List<String> candidatesToTry = new ArrayList<>();
+        if (model != null && !model.isBlank()) {
+            candidatesToTry.add(model.trim());
+        }
+        for (String fallback : FALLBACK_MODELS) {
+            if (!candidatesToTry.contains(fallback)) {
+                candidatesToTry.add(fallback);
+            }
+        }
+
+        AppException lastError = null;
+        for (String candidateModel : candidatesToTry) {
+            try {
+                return callGroqSingleModel(candidateModel, messages, jsonMode, temperature, maxTokens);
+            } catch (ModelNotFoundException ex) {
+                log.warn("Groq model '{}' returned 404, trying next fallback model", candidateModel);
+                lastError = new AppException("Groq model not available: " + candidateModel, HttpStatus.BAD_GATEWAY);
+            }
+        }
+        throw lastError != null ? lastError : new AppException("No active Groq model available.", HttpStatus.BAD_GATEWAY);
+    }
+
+    private static class ModelNotFoundException extends RuntimeException {}
+
+    private String callGroqSingleModel(
+            String candidateModel,
+            List<Map<String, String>> messages,
+            boolean jsonMode,
+            double temperature,
+            int maxTokens
+    ) {
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("model", model);
+            payload.put("model", candidateModel);
             payload.put("messages", messages);
             payload.put("temperature", temperature);
             payload.put("max_tokens", maxTokens);
@@ -240,21 +276,26 @@ public class GroqAiService {
             if (response.statusCode() == 401) {
                 throw new AppException("Invalid GROQ_API_KEY. Please verify your Groq API key.", HttpStatus.BAD_GATEWAY);
             }
+            if (response.statusCode() == 404) {
+                throw new ModelNotFoundException();
+            }
             if (response.statusCode() == 429) {
                 throw new AppException("Groq API rate limit reached. Please wait a moment and try again.", HttpStatus.TOO_MANY_REQUESTS);
             }
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                log.error("Groq API returned {}: {}", response.statusCode(), response.body());
+                log.error("Groq API returned {} for model {}: {}", response.statusCode(), candidateModel, response.body());
                 throw new AppException("Groq AI service returned an error (" + response.statusCode() + ").", HttpStatus.BAD_GATEWAY);
             }
 
             JsonNode root = objectMapper.readTree(response.body());
-            String content = root.path("choices").path(0).path("message").path("content").asText("");
+            String content = root.path("choices").path(0).path("message").path("content").asText("")
+                    .replaceAll("(?s)<think>.*?</think>", "")
+                    .trim();
             if (content.isBlank()) {
                 throw new AppException("Empty response from Groq AI.", HttpStatus.BAD_GATEWAY);
             }
             return content;
-        } catch (AppException ex) {
+        } catch (ModelNotFoundException | AppException ex) {
             throw ex;
         } catch (Exception ex) {
             log.error("Groq API request failed", ex);
