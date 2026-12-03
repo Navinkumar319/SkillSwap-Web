@@ -70,100 +70,107 @@ function MatchCard({ match, relationStatus, onRequest, onViewProfile, onMessage,
   return (
     <motion.div
       layout
-      whileHover={{ y: -4 }}
-      className="card hover:shadow-brand transition-all duration-300"
+      whileHover={{ y: -3 }}
+      className="card p-4 hover:shadow-brand transition-all duration-300 flex flex-col justify-between"
     >
-      {/* Header */}
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-start gap-3">
-          <Avatar user={{ fullName: match.fullName, avatarUrl: match.avatarUrl }} size="lg" />
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-brand-text dark:text-white">{match.fullName}</h3>
-              {match.isOnline && <span className="w-2 h-2 rounded-full bg-brand-accent" />}
+      <div>
+        {/* Header */}
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <Avatar user={{ fullName: match.fullName, avatarUrl: match.avatarUrl }} size="md" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h3 className="font-bold text-sm sm:text-base text-brand-text dark:text-white truncate">{match.fullName}</h3>
+                {match.isOnline && <span className="w-2 h-2 rounded-full bg-brand-accent flex-shrink-0" />}
+              </div>
+              <div className="flex items-center gap-2 text-brand-muted text-xs mt-0.5 flex-wrap">
+                <span className="inline-flex items-center gap-1">
+                  <MapPin size={11} />
+                  {match.location || 'Remote'}
+                </span>
+                <span>·</span>
+                <span className="inline-flex items-center gap-1">
+                  <Star size={11} className="text-yellow-400 fill-yellow-400" />
+                  <span className="font-medium text-brand-text dark:text-white">{match.rating?.toFixed(1) || 'New'}</span>
+                  <span>({match.reviewCount || 0})</span>
+                </span>
+              </div>
             </div>
-            <div className="flex items-center gap-1 text-brand-muted text-sm mt-0.5">
-              <MapPin size={12} />
-              <span>{match.location || 'Remote'}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <div className="flex items-center gap-1 bg-brand-primary/10 px-2.5 py-1 rounded-full">
+              <Sparkles size={12} className="text-brand-primary" />
+              <span className={`text-xs font-black ${scoreColor}`}>{match.compatibilityScore}%</span>
             </div>
-            <div className="flex items-center gap-1 mt-1">
-              <Star size={12} className="text-yellow-400 fill-yellow-400" />
-              <span className="text-xs font-medium text-brand-text dark:text-white">{match.rating?.toFixed(1) || '—'}</span>
-              <span className="text-xs text-brand-muted">({match.reviewCount || 0} reviews)</span>
+            <button onClick={handleSave} className={`p-1.5 rounded-lg transition-colors ${saved ? 'text-red-500 bg-red-50 dark:bg-red-500/10' : 'text-brand-muted hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10'}`}>
+              <Heart size={15} className={saved ? 'fill-red-500' : ''} />
+            </button>
+          </div>
+        </div>
+
+        {/* Match explanation */}
+        <div className="bg-brand-primary/5 border border-brand-primary/15 rounded-xl p-2.5 mb-3">
+          <div className="flex items-center gap-1.5 mb-0.5">
+            <Info size={12} className="text-brand-primary" />
+            <span className="text-[11px] font-semibold text-brand-primary">Why you match</span>
+          </div>
+          <p className="text-xs text-brand-muted leading-snug line-clamp-2">{match.matchExplanation}</p>
+        </div>
+
+        {/* Skills exchange */}
+        <div className="grid grid-cols-2 gap-2.5 mb-3">
+          <div className="bg-brand-accent/5 border border-brand-accent/15 rounded-xl p-2.5">
+            <div className="flex items-center gap-1 mb-1.5">
+              <BookOpen size={12} className="text-brand-accent" />
+              <span className="text-[11px] font-semibold text-brand-accent">Can Teach You</span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {match.teachSkills?.length > 0 ? match.teachSkills.map(s => (
+                <span key={s} className="text-[11px] bg-brand-accent/10 text-brand-accent px-2 py-0.5 rounded-full">{s}</span>
+              )) : <span className="text-[11px] text-brand-muted italic">None listed</span>}
+            </div>
+          </div>
+          <div className="bg-brand-primary/5 border border-brand-primary/15 rounded-xl p-2.5">
+            <div className="flex items-center gap-1 mb-1.5">
+              <Lightbulb size={12} className="text-brand-primary" />
+              <span className="text-[11px] font-semibold text-brand-primary">Wants to Learn</span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {match.wantToLearn?.length > 0 ? match.wantToLearn.map(s => (
+                <span key={s} className="text-[11px] bg-brand-primary/10 text-brand-primary px-2 py-0.5 rounded-full">{s}</span>
+              )) : <span className="text-[11px] text-brand-muted italic">None listed</span>}
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex items-center gap-1 bg-brand-primary/10 px-3 py-1.5 rounded-full">
-            <Sparkles size={13} className="text-brand-primary" />
-            <span className={`text-sm font-black ${scoreColor}`}>{match.compatibilityScore}%</span>
+        {/* Compatibility breakdown */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mb-3">
+          <CompatibilityBar label="Skill Match" value={match.skillScore ?? 0} color="bg-brand-primary" />
+          <CompatibilityBar label="Mutual Exchange" value={match.mutualScore ?? 0} color="bg-brand-accent" />
+          <CompatibilityBar label="Availability" value={match.availabilityScore ?? 0} color="bg-blue-400" />
+          <CompatibilityBar label="Learning Level" value={match.levelScore ?? 0} color="bg-purple-400" />
+        </div>
+
+        {/* Stats */}
+        <div className="flex items-center justify-around py-1.5 px-2.5 rounded-xl bg-gray-50 dark:bg-white/5 mb-3 text-xs">
+          <div className="flex items-center gap-1">
+            <Zap size={13} className="text-brand-primary" />
+            <span className="font-bold text-brand-text dark:text-white">{match.xp || 0}</span>
+            <span className="text-brand-muted">XP</span>
           </div>
-          <button onClick={handleSave} className={`p-1.5 rounded-lg transition-colors ${saved ? 'text-red-500 bg-red-50 dark:bg-red-500/10' : 'text-brand-muted hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10'}`}>
-            <Heart size={16} className={saved ? 'fill-red-500' : ''} />
-          </button>
-        </div>
-      </div>
-
-      {/* Match explanation */}
-      <div className="bg-brand-primary/5 border border-brand-primary/20 rounded-xl p-3 mb-4">
-        <div className="flex items-center gap-2 mb-1">
-          <Info size={13} className="text-brand-primary" />
-          <span className="text-xs font-semibold text-brand-primary">Why you match</span>
-        </div>
-        <p className="text-xs text-brand-muted leading-relaxed">{match.matchExplanation}</p>
-      </div>
-
-      {/* Skills exchange */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <div className="bg-brand-accent/5 border border-brand-accent/20 rounded-xl p-3">
-          <div className="flex items-center gap-1.5 mb-2">
+          <span className="text-gray-300 dark:text-white/10">|</span>
+          <div className="flex items-center gap-1">
+            <Star size={13} className="text-yellow-400" />
+            <span className="font-bold text-brand-text dark:text-white">{match.completedSessions || 0}</span>
+            <span className="text-brand-muted">Sessions</span>
+          </div>
+          <span className="text-gray-300 dark:text-white/10">|</span>
+          <div className="flex items-center gap-1">
             <BookOpen size={13} className="text-brand-accent" />
-            <span className="text-xs font-semibold text-brand-accent">Can Teach You</span>
+            <span className="font-bold text-brand-text dark:text-white">{match.skillsCount || 0}</span>
+            <span className="text-brand-muted">Skills</span>
           </div>
-          <div className="flex flex-wrap gap-1">
-            {match.teachSkills?.map(s => (
-              <span key={s} className="text-xs bg-brand-accent/10 text-brand-accent px-2 py-0.5 rounded-full">{s}</span>
-            ))}
-          </div>
-        </div>
-        <div className="bg-brand-primary/5 border border-brand-primary/20 rounded-xl p-3">
-          <div className="flex items-center gap-1.5 mb-2">
-            <Lightbulb size={13} className="text-brand-primary" />
-            <span className="text-xs font-semibold text-brand-primary">Wants to Learn</span>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            {match.wantToLearn?.map(s => (
-              <span key={s} className="text-xs bg-brand-primary/10 text-brand-primary px-2 py-0.5 rounded-full">{s}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Compatibility breakdown */}
-      <div className="space-y-2 mb-4">
-        <CompatibilityBar label="Skill Match" value={match.skillScore ?? 0} color="bg-brand-primary" />
-        <CompatibilityBar label="Mutual Exchange" value={match.mutualScore ?? 0} color="bg-brand-accent" />
-        <CompatibilityBar label="Availability" value={match.availabilityScore ?? 0} color="bg-blue-400" />
-        <CompatibilityBar label="Learning Level" value={match.levelScore ?? 0} color="bg-purple-400" />
-      </div>
-
-      {/* Stats */}
-      <div className="flex gap-3 mb-4 text-center">
-        <div className="flex-1 bg-gray-50 dark:bg-white/5 rounded-lg p-2">
-          <Zap size={14} className="text-brand-primary mx-auto mb-1" />
-          <p className="text-sm font-bold text-brand-text dark:text-white">{match.xp || 0}</p>
-          <p className="text-xs text-brand-muted">XP</p>
-        </div>
-        <div className="flex-1 bg-gray-50 dark:bg-white/5 rounded-lg p-2">
-          <Star size={14} className="text-yellow-400 mx-auto mb-1" />
-          <p className="text-sm font-bold text-brand-text dark:text-white">{match.completedSessions || 0}</p>
-          <p className="text-xs text-brand-muted">Sessions</p>
-        </div>
-        <div className="flex-1 bg-gray-50 dark:bg-white/5 rounded-lg p-2">
-          <BookOpen size={14} className="text-brand-accent mx-auto mb-1" />
-          <p className="text-sm font-bold text-brand-text dark:text-white">{match.skillsCount || 0}</p>
-          <p className="text-xs text-brand-muted">Skills</p>
         </div>
       </div>
 
@@ -304,21 +311,21 @@ export default function AIMatchingPage() {
     : matches
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Sparkles size={22} className="text-brand-primary" />
-            <h1 className="text-2xl font-extrabold text-brand-text dark:text-white">AI Skill Matching</h1>
+          <div className="flex items-center gap-2 mb-0.5">
+            <Sparkles size={20} className="text-brand-primary" />
+            <h1 className="text-xl sm:text-2xl font-extrabold text-brand-text dark:text-white">Skill Matching</h1>
           </div>
-          <p className="text-brand-muted">Personalized recommendations based on your skills and goals.</p>
+          <p className="text-sm text-brand-muted">Personalized recommendations based on your skills and goals.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <select
             value={minScore}
             onChange={e => setMinScore(Number(e.target.value))}
-            className="px-3 py-2 rounded-xl border-2 border-gray-200 dark:border-white/10 bg-white dark:bg-[#181D35] text-brand-text dark:text-white text-sm"
+            className="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#181D35] text-brand-text dark:text-white text-xs sm:text-sm"
           >
             <option value={0}>All Matches</option>
             <option value={60}>60%+ Compatibility</option>
@@ -326,7 +333,7 @@ export default function AIMatchingPage() {
           </select>
           <button
             onClick={() => navigate('/dashboard/ai-assistant')}
-            className="btn-secondary text-sm py-2 flex items-center gap-2"
+            className="btn-secondary text-xs sm:text-sm py-1.5 px-3.5 flex items-center gap-1.5"
           >
             <Bot size={14} /> Ask AI Coach
           </button>
@@ -335,7 +342,7 @@ export default function AIMatchingPage() {
               if (page === 0) loadMatches(0)
               else setPage(0)
             }}
-            className="btn-primary text-sm py-2 flex items-center gap-2"
+            className="btn-primary text-xs sm:text-sm py-1.5 px-3.5 flex items-center gap-1.5"
           >
             <Sparkles size={14} /> Refresh Matches
           </button>
@@ -343,49 +350,47 @@ export default function AIMatchingPage() {
       </div>
 
       {/* How scoring works */}
-      <div className="card bg-gradient-to-r from-brand-primary/5 to-brand-accent/5 border border-brand-primary/20">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-primary/20 flex items-center justify-center flex-shrink-0">
-              <Sparkles size={18} className="text-brand-primary" />
+      <div className="card p-3.5 bg-gradient-to-r from-brand-primary/5 to-brand-accent/5 border border-brand-primary/20">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-brand-primary/15 flex items-center justify-center flex-shrink-0">
+            <Sparkles size={16} className="text-brand-primary" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-semibold text-sm text-brand-text dark:text-white">How Our AI Scoring Works</h3>
+              {matches.some(m => m.aiPowered) && (
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent">
+                  Groq AI Active
+                </span>
+              )}
             </div>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <h3 className="font-semibold text-brand-text dark:text-white">How Our AI Scoring Works</h3>
-                {matches.some(m => m.aiPowered) && (
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent">
-                    Groq AI Active
-                  </span>
-                )}
-              </div>
-              <p className="text-sm text-brand-muted leading-relaxed">
-                Compatibility scores evaluate live users from MongoDB using
-                <span className="font-medium text-brand-primary"> Skill Match (50%)</span> +
-                <span className="font-medium text-brand-accent"> Mutual Exchange (25%)</span> +
-                <span className="font-medium text-blue-400"> Availability (15%)</span> +
-                <span className="font-medium text-purple-400"> Level Fit (10%)</span>
-                {matches.some(m => m.aiPowered) ? ' enhanced semantically with Groq AI.' : '.'}
-              </p>
-            </div>
+            <p className="text-xs text-brand-muted leading-snug mt-0.5">
+              Weighted match from MongoDB users:
+              <span className="font-medium text-brand-primary"> Skill Match (50%)</span> +
+              <span className="font-medium text-brand-accent"> Mutual Exchange (25%)</span> +
+              <span className="font-medium text-blue-400"> Availability (15%)</span> +
+              <span className="font-medium text-purple-400"> Level Fit (10%)</span>
+              {matches.some(m => m.aiPowered) ? ' · enhanced semantically with Groq AI.' : '.'}
+            </p>
           </div>
         </div>
       </div>
 
       {/* Matches grid */}
       {loading && page === 0 ? (
-        <div className="grid md:grid-cols-2 gap-5">
+        <div className="grid md:grid-cols-2 gap-4">
           {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
       ) : (
         <>
           {displayedMatches.length === 0 ? (
-            <div className="text-center py-16">
-              <Sparkles size={48} className="text-brand-primary/30 mx-auto mb-4" />
-              <h3 className="text-lg font-bold text-brand-text dark:text-white mb-2">No matches found yet</h3>
+            <div className="card text-center py-12">
+              <Sparkles size={40} className="text-brand-primary/30 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-brand-text dark:text-white mb-1">No matches found yet</h3>
               <p className="text-brand-muted text-sm">Complete your profile and add more skills to improve matching.</p>
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 gap-5">
+            <div className="grid md:grid-cols-2 gap-4">
               {displayedMatches.map((match, i) => (
                 <motion.div
                   key={match.userId}

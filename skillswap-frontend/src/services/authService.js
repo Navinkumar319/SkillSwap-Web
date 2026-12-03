@@ -1,31 +1,22 @@
 import api from './api'
 
 export const authService = {
-  register: (data) => api.post('/auth/register', data),
-  login: (email, password) => api.post('/auth/login', { email, password }),
-  getMe: () => api.get('/auth/me'),
   changePassword: (currentPassword, newPassword) => api.put('/auth/change-password', { currentPassword, newPassword }),
 }
 
 export const userService = {
-  getProfile: (userId) => api.get(`/users/${userId}`),
   updateProfile: (data) => api.put('/users/profile', data),
   uploadAvatar: (formData) => api.post('/users/avatar', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
   getDashboardStats: () => api.get('/users/dashboard-stats'),
   getPublicProfile: (userId) => api.get(`/users/${userId}/public`),
   completeOnboarding: (data) => api.post('/users/onboarding', data),
-  getActivityFeed: () => api.get('/users/activity'),
 }
 
 export const skillService = {
+  getCategories: () => api.get('/skills/categories'),
   addSkillToTeach: (data) => api.post('/skills/teach', data),
   addSkillToLearn: (data) => api.post('/skills/learn', data),
-  updateSkill: (skillId, data) => api.put(`/skills/${skillId}`, data),
   deleteSkill: (skillId) => api.delete(`/skills/${skillId}`),
-  getMySkills: () => api.get('/skills/mine'),
-  getAllCategories: () => api.get('/skills/categories'),
-  searchSkills: (query) => api.get(`/skills/search?q=${query}`),
-  getPopularSkills: () => api.get('/skills/popular'),
 }
 
 export const matchService = {
@@ -33,7 +24,6 @@ export const matchService = {
   getMatchScore: (userId) => api.get(`/matching/score/${userId}`),
   saveProfile: (userId) => api.post(`/matching/save/${userId}`),
   unsaveProfile: (userId) => api.delete(`/matching/save/${userId}`),
-  getSavedProfiles: () => api.get('/matching/saved'),
   discoverPeople: (filters) => api.post('/matching/discover', filters),
 }
 
@@ -54,7 +44,6 @@ export const connectionService = {
 export const sessionService = {
   createSession: (data) => api.post('/sessions', data),
   getSessions: () => api.get('/sessions'),
-  getUpcoming: () => api.get('/sessions/upcoming'),
   updateSession: (id, data) => api.put(`/sessions/${id}`, data),
   cancelSession: (id) => api.delete(`/sessions/${id}`),
   completeSession: (id) => api.put(`/sessions/${id}/complete`),

@@ -1,68 +1,45 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight, Users } from 'lucide-react'
 
 export default function CTASection() {
   return (
-    <section className="py-24 bg-gradient-to-br from-brand-primary via-[#6A48F5] to-[#4E32C4] dark:from-brand-primary dark:via-[#5B3ECC] dark:to-[#101426] relative overflow-hidden">
-      <div className="absolute inset-0 pointer-events-none">
-        <motion.div
-          animate={{ scale: [1, 1.3, 1], opacity: [0.1, 0.2, 0.1] }}
-          transition={{ repeat: Infinity, duration: 6 }}
-          className="absolute top-0 right-0 w-96 h-96 bg-brand-accent/20 rounded-full blur-3xl"
-        />
-        <motion.div
-          animate={{ scale: [1.2, 1, 1.2], opacity: [0.1, 0.2, 0.1] }}
-          transition={{ repeat: Infinity, duration: 8 }}
-          className="absolute bottom-0 left-0 w-96 h-96 bg-white/5 rounded-full blur-3xl"
-        />
-      </div>
-
+    <section className="py-20 bg-gradient-to-br from-brand-primary via-[#6A48F5] to-[#4E32C4] dark:from-brand-primary dark:via-[#5B3ECC] dark:to-[#101426] relative overflow-hidden">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="space-y-8"
+          className="space-y-6"
         >
-          <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-4 py-2 rounded-full text-white/80 text-sm">
-            <Sparkles size={14} />
-            Join 50,000+ learners today
+          <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-4 py-1.5 rounded-full text-white/90 text-xs font-semibold uppercase tracking-wider">
+            <Users size={14} />
+            Peer-to-Peer Learning
           </div>
 
-          <h2 className="text-4xl md:text-5xl font-extrabold text-white leading-tight">
-            Ready to Start Your
-            <br />
-            <span className="text-brand-accent">Skill Exchange Journey?</span>
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white leading-tight">
+            Ready to Start Your{' '}
+            <span className="text-brand-accent">Skill Exchange?</span>
           </h2>
 
-          <p className="text-white/70 text-lg max-w-2xl mx-auto leading-relaxed">
-            Create your free account today and let our AI find your perfect learning partner. No credit card required. Start learning in minutes.
+          <p className="text-white/80 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+            Create your free account, list what you can teach and want to learn, and connect with learners who share your goals.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-1">
             <Link to="/register">
-              <motion.button
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                className="bg-white text-brand-primary font-bold px-8 py-4 rounded-xl hover:bg-brand-light transition-all shadow-lg flex items-center gap-2 text-base"
-              >
+              <button className="bg-white text-brand-primary font-bold px-8 py-3.5 rounded-xl hover:bg-brand-light transition-all shadow-lg inline-flex items-center justify-center gap-2 text-base">
                 Get Started for Free
                 <ArrowRight size={18} />
-              </motion.button>
+              </button>
             </Link>
             <a href="#how-it-works">
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                className="border-2 border-white/30 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/10 transition-all text-base"
-              >
+              <button className="border-2 border-white/35 text-white font-semibold px-8 py-3.5 rounded-xl hover:bg-white/10 transition-all text-base">
                 Learn More
-              </motion.button>
+              </button>
             </a>
           </div>
-
-          <p className="text-white/40 text-sm">Free forever • No credit card needed • Cancel anytime</p>
         </motion.div>
       </div>
     </section>

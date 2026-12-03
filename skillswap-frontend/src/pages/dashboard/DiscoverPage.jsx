@@ -2,12 +2,10 @@ import React, { useState, useEffect } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Search, MapPin, Star, Zap, Send, Sparkles, Users, CheckCircle2, MessageSquare, Clock } from 'lucide-react'
-import { matchService, requestService, fetchRelationshipSets, resolveRelationStatus } from '../../services/authService'
+import { matchService, requestService, skillService, fetchRelationshipSets, resolveRelationStatus } from '../../services/authService'
 import Avatar from '../../components/common/Avatar'
 import { SkeletonCard } from '../../components/common/LoadingSpinner'
 import toast from 'react-hot-toast'
-
-const CATEGORIES = ['All', 'Programming', 'Design', 'Data Science', 'Marketing', 'Communication', 'Business']
 
 function PersonCard({ person, relationStatus, onRequest, onView, onMessage, onRespond }) {
   const [sending, setSending] = useState(false)
@@ -141,11 +139,15 @@ export default function DiscoverPage() {
   const [relSets, setRelSets] = useState({ connectedIds: new Set(), sentIds: new Set(), receivedIds: new Set() })
   const [search, setSearch] = useState(() => searchParams.get('q') || '')
   const [category, setCategory] = useState('All')
+  const [categories, setCategories] = useState([])
   const [onlineOnly, setOnlineOnly] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     fetchRelationshipSets().then(setRelSets)
+    skillService.getCategories()
+      .then(res => setCategories(Array.isArray(res.data) ? res.data.filter(Boolean) : []))
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -190,13 +192,15 @@ export default function DiscoverPage() {
             className="input-field pl-10"
           />
         </div>
-        <select
-          value={category}
-          onChange={e => setCategory(e.target.value)}
-          className="px-4 py-3 rounded-xl border-2 border-gray-200 dark:border-white/10 bg-white dark:bg-[#181D35] text-brand-text dark:text-white text-sm"
-        >
-          {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-        </select>
+        {categories.length > 0 && (
+          <select
+            value={category}
+            onChange={e => setCategory(e.target.value)}
+            className="px-4 py-3 rounded-xl border-2 border-gray-200 dark:border-white/10 bg-white dark:bg-[#181D35] text-brand-text dark:text-white text-sm"
+          >
+            {['All', ...categories].map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+        )}
         <button
           onClick={() => setOnlineOnly(p => !p)}
           className={`px-4 py-3 rounded-xl border-2 text-sm font-medium transition-all ${

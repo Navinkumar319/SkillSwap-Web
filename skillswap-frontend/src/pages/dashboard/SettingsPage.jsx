@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Bell, Shield, Moon, Sun, Lock } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -97,7 +98,7 @@ export default function SettingsPage() {
               <SettingRow label="Learning Requests" checked={notifications.pushRequests} onChange={() => toggleNotif('pushRequests')} />
               <SettingRow label="Session Reminders" checked={notifications.pushSessions} onChange={() => toggleNotif('pushSessions')} />
               <SettingRow label="New Messages" checked={notifications.pushMessages} onChange={() => toggleNotif('pushMessages')} />
-              <SettingRow label="New AI Matches" checked={notifications.pushMatches} onChange={() => toggleNotif('pushMatches')} />
+              <SettingRow label="New Skill Matches" checked={notifications.pushMatches} onChange={() => toggleNotif('pushMatches')} />
             </div>
           </Section>
         </div>
@@ -107,6 +108,14 @@ export default function SettingsPage() {
             <SettingRow label="Public Profile" desc="Allow anyone to view your profile" checked={privacy.profilePublic} onChange={() => togglePrivacy('profilePublic')} />
             <SettingRow label="Show Location" checked={privacy.showLocation} onChange={() => togglePrivacy('showLocation')} />
             <SettingRow label="Show Online Status" checked={privacy.showOnline} onChange={() => togglePrivacy('showOnline')} />
+            <div className="pt-2 border-t border-gray-100 dark:border-white/5 flex flex-wrap gap-4 text-xs">
+              <Link to="/terms" className="text-brand-primary font-medium hover:underline">
+                Terms &amp; Conditions
+              </Link>
+              <Link to="/privacy" className="text-brand-primary font-medium hover:underline">
+                Privacy Policy
+              </Link>
+            </div>
           </Section>
 
           <Section title="Security" icon={Lock}>

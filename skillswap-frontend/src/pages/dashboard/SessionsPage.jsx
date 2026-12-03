@@ -5,6 +5,7 @@ import { Video, Calendar, Clock, Plus, ExternalLink, CheckCircle, XCircle, Link2
 import { sessionService, connectionService } from '../../services/authService'
 import { useAuth } from '../../context/AuthContext'
 import Avatar from '../../components/common/Avatar'
+import ConfirmDialog from '../../components/common/ConfirmDialog'
 import { SkeletonCard } from '../../components/common/LoadingSpinner'
 import toast from 'react-hot-toast'
 import { format } from 'date-fns'
@@ -295,12 +296,22 @@ export default function SessionsPage() {
     } catch { toast.error('Failed to update session') }
   }
 
-  const handleCancel = async (id) => {
+  const [confirmCancel, setConfirmCancel] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
+
+  const handleConfirmCancel = async () => {
+    if (!confirmCancel) return
+    setCancelling(true)
     try {
-      await sessionService.cancelSession(id)
-      setSessions(prev => prev.filter(s => s.id !== id))
+      await sessionService.cancelSession(confirmCancel.id)
+      setSessions(prev => prev.filter(s => s.id !== confirmCancel.id))
       toast.success('Session cancelled')
-    } catch { toast.error('Failed to cancel session') }
+      setConfirmCancel(null)
+    } catch {
+      toast.error('Failed to cancel session')
+    } finally {
+      setCancelling(false)
+    }
   }
 
   const handleSaveMeetLink = async (id, meetLink) => {
@@ -361,7 +372,7 @@ export default function SessionsPage() {
                   <SessionCard
                     session={session}
                     onComplete={handleComplete}
-                    onCancel={handleCancel}
+                    onCancel={() => setConfirmCancel(session)}
                     onSaveMeetLink={handleSaveMeetLink}
                   />
                 </motion.div>
@@ -381,6 +392,17 @@ export default function SessionsPage() {
           />
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={Boolean(confirmCancel)}
+        title="Cancel Session?"
+        message={`Are you sure you want to cancel "${confirmCancel?.skillName || 'this session'}"?`}
+        confirmText="Cancel Session"
+        cancelText="Keep"
+        loading={cancelling}
+        onConfirm={handleConfirmCancel}
+        onCancel={() => setConfirmCancel(null)}
+      />
     </div>
   )
 }

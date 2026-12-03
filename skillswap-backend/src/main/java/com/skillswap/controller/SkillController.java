@@ -53,13 +53,9 @@ public class SkillController {
     }
 
     @GetMapping("/popular")
-    public ResponseEntity<?> getPopularSkills() {
-        return ResponseEntity.ok(java.util.List.of(
-                Map.of("name", "Java Development", "learners", 8200),
-                Map.of("name", "Web Development", "learners", 12100),
-                Map.of("name", "UI/UX Design", "learners", 9400),
-                Map.of("name", "Python", "learners", 11700),
-                Map.of("name", "Data Science", "learners", 7300)
-        ));
+    public ResponseEntity<?> getPopularSkills(
+            @RequestParam(value = "query", required = false, defaultValue = "") String query,
+            @RequestParam(value = "category", required = false, defaultValue = "") String category) {
+        return ResponseEntity.ok(skillService.getCommunitySkills(query, category));
     }
 }

@@ -24,23 +24,23 @@ const weeklyData = [
 function StatCard({ icon: Icon, label, value, change, color, onClick }) {
   return (
     <motion.div
-      whileHover={{ y: -4 }}
+      whileHover={{ y: -3 }}
       onClick={onClick}
-      className={`card cursor-pointer hover:shadow-brand transition-all duration-300 ${onClick ? 'cursor-pointer' : ''}`}
+      className={`card p-4 hover:shadow-brand transition-all duration-300 ${onClick ? 'cursor-pointer' : ''}`}
     >
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-brand-muted font-medium">{label}</p>
-          <p className="text-3xl font-black text-brand-text dark:text-white mt-1">{value}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs text-brand-muted font-medium truncate">{label}</p>
+          <p className="text-xl sm:text-2xl font-black text-brand-text dark:text-white mt-1">{value}</p>
           {change && (
             <div className="flex items-center gap-1 mt-1">
-              <TrendingUp size={12} className="text-brand-accent" />
-              <span className="text-xs text-brand-accent font-medium">{change}</span>
+              <TrendingUp size={11} className="text-brand-accent" />
+              <span className="text-[11px] text-brand-accent font-medium">{change}</span>
             </div>
           )}
         </div>
-        <div className={`w-12 h-12 rounded-2xl ${color} flex items-center justify-center`}>
-          <Icon size={22} className="text-white" />
+        <div className={`w-9 h-9 rounded-xl ${color} flex items-center justify-center flex-shrink-0`}>
+          <Icon size={17} className="text-white" />
         </div>
       </div>
     </motion.div>
@@ -128,7 +128,7 @@ export default function DashboardOverview() {
   }
 
   const statCards = [
-    { icon: BookOpen, label: 'Skills to Teach', value: stats?.skillsOffered ?? 0, color: 'bg-brand-primary', to: '/dashboard/skills' },
+    { icon: BookOpen, label: 'Skills to Teach', value: stats?.skillsOffered ?? 0, color: 'bg-brand-primary', to: '/dashboard/profile' },
     { icon: Zap, label: 'Total XP', value: `${user?.xp || 0}`, color: 'bg-brand-accent', to: '/dashboard/achievements' },
     { icon: Users, label: 'Connections', value: stats?.totalConnections ?? 0, color: 'bg-blue-500', to: '/dashboard/connections' },
     { icon: Video, label: 'Upcoming Sessions', value: stats?.upcomingSessions ?? 0, color: 'bg-purple-500', to: '/dashboard/sessions' },
@@ -139,24 +139,24 @@ export default function DashboardOverview() {
   const activityIconMap = { Video, Inbox, Zap, Sparkles, Calendar, Star }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Welcome */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
         <div>
-          <h1 className="text-2xl font-extrabold text-brand-text dark:text-white">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-brand-text dark:text-white">
             Good day, {firstName}! 👋
           </h1>
-          <p className="text-brand-muted mt-0.5">Here's what's happening with your learning journey.</p>
+          <p className="text-sm text-brand-muted mt-0.5">Here's what's happening with your learning journey.</p>
         </div>
         <button
           onClick={() => navigate('/dashboard/matching')}
-          className="btn-primary flex items-center gap-2 self-start sm:self-auto"
+          className="btn-primary text-sm py-2 px-4 flex items-center gap-2 self-start sm:self-auto"
         >
-          <Sparkles size={16} />
+          <Sparkles size={15} />
           Find Matches
         </button>
       </motion.div>
@@ -164,10 +164,10 @@ export default function DashboardOverview() {
       {/* Profile completion + XP */}
       <div className="grid md:grid-cols-2 gap-4">
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="card">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-2.5">
             <div>
-              <p className="text-sm font-medium text-brand-muted">Profile Completion</p>
-              <p className="text-2xl font-black text-brand-text dark:text-white">{profileCompletion}%</p>
+              <p className="text-xs font-medium text-brand-muted">Profile Completion</p>
+              <p className="text-xl font-black text-brand-text dark:text-white">{profileCompletion}%</p>
             </div>
             <button onClick={() => navigate('/dashboard/profile')} className="text-xs text-brand-primary font-medium hover:underline flex items-center gap-1">
               Complete <ArrowRight size={12} />
@@ -179,15 +179,15 @@ export default function DashboardOverview() {
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="card">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-2.5">
             <div>
-              <p className="text-sm font-medium text-brand-muted">Level {level} Progress</p>
-              <p className="text-2xl font-black text-brand-primary">{user?.xp || 0} XP</p>
+              <p className="text-xs font-medium text-brand-muted">Level {level} Progress</p>
+              <p className="text-xl font-black text-brand-primary">{user?.xp || 0} XP</p>
             </div>
             <div className="text-right">
               <p className="text-xs text-brand-muted">{500 - ((user?.xp || 0) % 500)} XP to Level {level + 1}</p>
-              <div className="flex items-center justify-end gap-1 mt-1">
-                <Zap size={12} className="text-brand-accent" />
+              <div className="flex items-center justify-end gap-1 mt-0.5">
+                <Zap size={11} className="text-brand-accent" />
                 <span className="text-xs font-medium text-brand-accent">{user?.completedSessions || 0} sessions completed</span>
               </div>
             </div>
@@ -204,7 +204,7 @@ export default function DashboardOverview() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
         {statCards.map((card, i) => (
           <motion.div
             key={card.label}
@@ -303,7 +303,7 @@ export default function DashboardOverview() {
             </motion.div>
           )) : (
             <div className="card sm:col-span-2 lg:col-span-3 text-center py-8">
-              <p className="text-sm text-brand-muted mb-3">Explore AI Matching to discover compatible skill partners.</p>
+              <p className="text-sm text-brand-muted mb-3">Explore Skill Matching to discover compatible skill partners.</p>
               <button onClick={() => navigate('/dashboard/matching')} className="btn-primary text-sm">Browse Matches</button>
             </div>
           )}

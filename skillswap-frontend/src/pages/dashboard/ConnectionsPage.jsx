@@ -4,6 +4,7 @@ import { Users, MessageSquare, Video, UserMinus, MapPin, Star, Zap } from 'lucid
 import { connectionService } from '../../services/authService'
 import { useNavigate } from 'react-router-dom'
 import Avatar from '../../components/common/Avatar'
+import ConfirmDialog from '../../components/common/ConfirmDialog'
 import { SkeletonCard } from '../../components/common/LoadingSpinner'
 import toast from 'react-hot-toast'
 
@@ -11,6 +12,8 @@ export default function ConnectionsPage() {
   const navigate = useNavigate()
   const [connections, setConnections] = useState([])
   const [loading, setLoading] = useState(true)
+  const [confirmRemove, setConfirmRemove] = useState(null)
+  const [removing, setRemoving] = useState(false)
 
   useEffect(() => {
     connectionService.getConnections()
@@ -19,12 +22,19 @@ export default function ConnectionsPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  const handleRemove = async (id) => {
+  const handleConfirmRemove = async () => {
+    if (!confirmRemove) return
+    setRemoving(true)
     try {
-      await connectionService.removeConnection(id)
-      setConnections(prev => prev.filter(c => c.id !== id))
+      await connectionService.removeConnection(confirmRemove.id)
+      setConnections(prev => prev.filter(c => c.id !== confirmRemove.id))
       toast.success('Connection removed')
-    } catch { toast.error('Failed to remove') }
+      setConfirmRemove(null)
+    } catch {
+      toast.error('Failed to remove')
+    } finally {
+      setRemoving(false)
+    }
   }
 
   return (
@@ -107,7 +117,7 @@ export default function ConnectionsPage() {
                     <Video size={14} /> Session
                   </button>
                   <button
-                    onClick={() => handleRemove(conn.id)}
+                    onClick={() => setConfirmRemove(conn)}
                     className="p-2 rounded-xl border border-gray-200 dark:border-white/10 text-brand-muted hover:border-red-300 hover:text-red-400 transition-all"
                     title="Remove connection"
                   >
@@ -119,6 +129,16 @@ export default function ConnectionsPage() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmRemove)}
+        title="Remove Connection?"
+        message={`Are you sure you want to remove ${confirmRemove?.connectedUser?.fullName || 'this connection'} from your learning partners?`}
+        confirmText="Remove"
+        loading={removing}
+        onConfirm={handleConfirmRemove}
+        onCancel={() => setConfirmRemove(null)}
+      />
     </div>
   )
 }

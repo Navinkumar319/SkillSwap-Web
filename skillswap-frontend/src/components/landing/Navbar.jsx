@@ -21,7 +21,6 @@ export default function Navbar() {
 
   const links = [
     { label: 'Home', href: '#home' },
-    { label: 'Explore Skills', href: '#explore-skills' },
     { label: 'How It Works', href: '#how-it-works' },
     { label: 'Community', href: '#community' },
   ]

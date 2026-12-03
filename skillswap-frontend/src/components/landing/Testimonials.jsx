@@ -1,88 +1,74 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Star, Quote } from 'lucide-react'
+import { Code2, Palette, GraduationCap, Compass } from 'lucide-react'
 
-const testimonials = [
+const audiences = [
   {
-    name: 'Sarah Chen',
-    role: 'UX Designer → Java Developer',
-    avatar: 'S',
-    color: 'from-pink-400 to-purple-500',
-    rating: 5,
-    text: "SkillSwap changed how I learn. I taught UI/UX to Alex while he taught me Java. Within 3 months I landed a full-stack role. The AI matching is incredibly accurate!",
+    title: 'Students & Developers',
+    role: 'Practice coding through peer mentoring',
+    icon: Code2,
+    color: 'from-purple-500 to-brand-primary',
+    desc: 'Share programming fundamentals like Java or Python while learning frontend design, communication, or a new framework.',
   },
   {
-    name: 'Marcus Johnson',
-    role: 'Python Dev → Data Scientist',
-    avatar: 'M',
-    color: 'from-blue-400 to-cyan-500',
-    rating: 5,
-    text: "I had been struggling with data science concepts for a year. SkillSwap found me a perfect match who was an expert in DS and wanted to learn Python. Best trade ever.",
+    title: 'Designers & Creators',
+    role: 'Trade creative craft for technical skills',
+    icon: Palette,
+    color: 'from-pink-500 to-purple-500',
+    desc: 'Help peers with UI/UX, wireframes, or visual design in exchange for hands-on development or data skills.',
   },
   {
-    name: 'Priya Sharma',
-    role: 'Marketing → Digital Strategy',
-    avatar: 'P',
-    color: 'from-orange-400 to-pink-500',
-    rating: 5,
-    text: "The platform is gorgeous and the experience is seamless. The gamification keeps me motivated daily. I have 3 active learning exchanges and 12 badges already!",
+    title: 'Career Switchers',
+    role: 'Learn practically with structured sessions',
+    icon: Compass,
+    color: 'from-blue-500 to-brand-accent',
+    desc: 'Turn skills from your current background into opportunities to learn what you need for your next step.',
   },
   {
-    name: 'James Wilson',
-    role: 'Developer → Communicator',
-    avatar: 'J',
-    color: 'from-green-400 to-teal-500',
-    rating: 5,
-    text: "As a developer I always struggled with soft skills. I found a communication coach who wanted to learn coding. The mutual exchange made both of us grow much faster.",
+    title: 'Lifelong Learners',
+    role: 'Stay consistent with real accountability',
+    icon: GraduationCap,
+    color: 'from-brand-accent to-teal-500',
+    desc: 'Schedule regular 1-on-1 exchanges, share notes, and track study milestones alongside fellow learners.',
   },
 ]
 
 export default function Testimonials() {
   return (
-    <section id="community" className="py-24 bg-brand-light dark:bg-[#101426] transition-colors duration-300">
+    <section id="community" className="py-20 bg-brand-light dark:bg-[#101426] transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-16"
+          className="text-center mb-14"
         >
           <span className="text-sm font-semibold text-brand-primary uppercase tracking-widest">Community</span>
-          <h2 className="text-4xl font-extrabold text-brand-text dark:text-white mt-2">
-            Loved by <span className="text-gradient">Learners</span> Worldwide
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-brand-text dark:text-white mt-2">
+            Who <span className="text-gradient">SkillSwap</span> Is For
           </h2>
-          <p className="mt-4 text-brand-muted text-lg max-w-2xl mx-auto">
-            Thousands of people have transformed their careers through SkillSwap. Here are their stories.
+          <p className="mt-3 text-brand-muted text-base sm:text-lg max-w-2xl mx-auto">
+            Designed for anyone ready to share practical knowledge and learn directly from peers.
           </p>
         </motion.div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {testimonials.map((t, i) => (
+          {audiences.map((item, i) => (
             <motion.div
-              key={t.name}
-              initial={{ opacity: 0, y: 30 }}
+              key={item.title}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              whileHover={{ y: -6 }}
-              className="card relative hover:shadow-brand transition-all duration-300"
+              transition={{ delay: i * 0.06 }}
+              whileHover={{ y: -4 }}
+              className="card hover:shadow-brand transition-all duration-200"
             >
-              <Quote size={24} className="text-brand-primary/20 absolute top-4 right-4" />
-              <div className="flex items-center gap-3 mb-4">
-                <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${t.color} flex items-center justify-center text-white font-bold text-lg`}>
-                  {t.avatar}
-                </div>
-                <div>
-                  <p className="font-bold text-brand-text dark:text-white text-sm">{t.name}</p>
-                  <p className="text-xs text-brand-muted">{t.role}</p>
-                </div>
+              <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center text-white mb-4`}>
+                <item.icon size={20} />
               </div>
-              <div className="flex gap-0.5 mb-3">
-                {Array.from({ length: t.rating }).map((_, j) => (
-                  <Star key={j} size={14} className="text-yellow-400 fill-yellow-400" />
-                ))}
-              </div>
-              <p className="text-sm text-brand-muted leading-relaxed">{t.text}</p>
+              <h3 className="font-bold text-brand-text dark:text-white text-base">{item.title}</h3>
+              <p className="text-xs font-medium text-brand-primary mt-0.5 mb-2.5">{item.role}</p>
+              <p className="text-sm text-brand-muted leading-relaxed">{item.desc}</p>
             </motion.div>
           ))}
         </div>

@@ -30,6 +30,9 @@ public class StudyMaterial {
     private String category;
     private String materialType; // Notes, PDF, Video, Link, Slides, Code
 
+    @Builder.Default
+    private String visibility = "EVERYONE"; // EVERYONE, CONNECTIONS
+
     private String resourceUrl;
     private String notesContent;
 

@@ -123,7 +123,6 @@ export default function RegisterPage() {
               <Logo size="md" />
             </Link>
             <h1 className="text-2xl font-extrabold text-[#20243A] dark:text-white">Create Your Account</h1>
-            <p className="text-brand-muted dark:text-white/60 mt-1 text-sm">Join 50,000+ learners on SkillSwap</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3" autoComplete="on">
@@ -191,9 +190,21 @@ export default function RegisterPage() {
                 </div>
                 <span className="text-xs text-brand-muted dark:text-white/70">
                   I agree to the{' '}
-                  <span className="text-brand-primary dark:text-brand-secondary font-medium">Terms of Service</span>
+                  <Link
+                    to="/terms"
+                    onClick={e => e.stopPropagation()}
+                    className="text-brand-primary dark:text-brand-secondary font-medium hover:underline"
+                  >
+                    Terms &amp; Conditions
+                  </Link>
                   {' '}and{' '}
-                  <span className="text-brand-primary dark:text-brand-secondary font-medium">Privacy Policy</span>
+                  <Link
+                    to="/privacy"
+                    onClick={e => e.stopPropagation()}
+                    className="text-brand-primary dark:text-brand-secondary font-medium hover:underline"
+                  >
+                    Privacy Policy
+                  </Link>
                 </span>
               </label>
               {errors.agree && <p className="text-red-500 dark:text-red-400 text-xs mt-1">{errors.agree}</p>}

@@ -15,11 +15,6 @@ public class SkillService {
 
     private final UserRepository userRepository;
 
-    private static final List<String> CATEGORIES = List.of(
-            "Programming", "Design", "Business", "Marketing",
-            "Data Science", "Communication", "Languages", "Music", "Arts", "Other"
-    );
-
     public User.Skill addTeachSkill(User user, Map<String, Object> data) {
         User.Skill skill = buildSkill(data);
         user.getTeachSkills().add(skill);
@@ -72,7 +67,103 @@ public class SkillService {
     }
 
     public List<String> getCategories() {
-        return CATEGORIES;
+        Map<String, String> unique = new LinkedHashMap<>();
+        for (User u : userRepository.findAll()) {
+            if (!u.isActive()) continue;
+            collectCategories(u.getTeachSkills(), unique);
+            collectCategories(u.getLearnSkills(), unique);
+        }
+        List<String> result = new ArrayList<>(unique.values());
+        result.sort(String.CASE_INSENSITIVE_ORDER);
+        return result;
+    }
+
+    public List<Map<String, Object>> getCommunitySkills(String query, String category) {
+        String q = query != null ? query.trim().toLowerCase() : "";
+        String cat = category != null ? category.trim().toLowerCase() : "";
+
+        Map<String, SkillAggregate> aggregated = new LinkedHashMap<>();
+        for (User u : userRepository.findAll()) {
+            if (!u.isActive() || u.getId() == null) continue;
+
+            Set<String> userTeachKeys = new HashSet<>();
+            if (u.getTeachSkills() != null) {
+                for (User.Skill s : u.getTeachSkills()) {
+                    if (s.getName() == null || s.getName().isBlank()) continue;
+                    String key = s.getName().trim().toLowerCase();
+                    SkillAggregate agg = aggregated.computeIfAbsent(key, k -> new SkillAggregate(s.getName().trim()));
+                    agg.updateCategory(s.getCategory());
+                    if (userTeachKeys.add(key)) {
+                        agg.teachers++;
+                    }
+                    agg.userIds.add(u.getId());
+                }
+            }
+
+            Set<String> userLearnKeys = new HashSet<>();
+            if (u.getLearnSkills() != null) {
+                for (User.Skill s : u.getLearnSkills()) {
+                    if (s.getName() == null || s.getName().isBlank()) continue;
+                    String key = s.getName().trim().toLowerCase();
+                    SkillAggregate agg = aggregated.computeIfAbsent(key, k -> new SkillAggregate(s.getName().trim()));
+                    agg.updateCategory(s.getCategory());
+                    if (userLearnKeys.add(key)) {
+                        agg.learners++;
+                    }
+                    agg.userIds.add(u.getId());
+                }
+            }
+        }
+
+        return aggregated.values().stream()
+                .filter(agg -> q.isEmpty()
+                        || agg.name.toLowerCase().contains(q)
+                        || agg.category.toLowerCase().contains(q))
+                .filter(agg -> cat.isEmpty() || "all".equals(cat)
+                        || agg.category.equalsIgnoreCase(cat))
+                .sorted(Comparator
+                        .<SkillAggregate>comparingInt(a -> a.userIds.size()).reversed()
+                        .thenComparing(Comparator.<SkillAggregate>comparingInt(a -> a.teachers + a.learners).reversed())
+                        .thenComparing(a -> a.name, String.CASE_INSENSITIVE_ORDER))
+                .map(agg -> {
+                    Map<String, Object> map = new LinkedHashMap<>();
+                    map.put("name", agg.name);
+                    map.put("category", agg.category);
+                    map.put("teachers", agg.teachers);
+                    map.put("learners", agg.learners);
+                    map.put("totalUsers", agg.userIds.size());
+                    return map;
+                })
+                .toList();
+    }
+
+    private void collectCategories(List<User.Skill> skills, Map<String, String> unique) {
+        if (skills == null) return;
+        for (User.Skill s : skills) {
+            if (s.getCategory() == null) continue;
+            String trimmed = s.getCategory().trim();
+            if (!trimmed.isEmpty()) {
+                unique.putIfAbsent(trimmed.toLowerCase(), trimmed);
+            }
+        }
+    }
+
+    private static class SkillAggregate {
+        final String name;
+        String category = "";
+        int teachers = 0;
+        int learners = 0;
+        final Set<String> userIds = new HashSet<>();
+
+        SkillAggregate(String name) {
+            this.name = name;
+        }
+
+        void updateCategory(String candidate) {
+            if (this.category.isEmpty() && candidate != null && !candidate.trim().isEmpty()) {
+                this.category = candidate.trim();
+            }
+        }
     }
 
     public List<User.Skill> searchSkills(String query) {
@@ -90,12 +181,20 @@ public class SkillService {
     }
 
     private User.Skill buildSkill(Map<String, Object> data) {
+        String rawName = String.valueOf(data.getOrDefault("name", "")).trim();
+        if (rawName.isEmpty()) {
+            throw new AppException("Skill name is required", HttpStatus.BAD_REQUEST);
+        }
+        String rawCategory = data.get("category") != null ? String.valueOf(data.get("category")).trim() : "";
+        String rawLevel = data.get("level") != null ? String.valueOf(data.get("level")).trim() : "Intermediate";
+        String rawDescription = data.get("description") != null ? String.valueOf(data.get("description")).trim() : "";
+
         return User.Skill.builder()
                 .id(UUID.randomUUID().toString())
-                .name((String) data.getOrDefault("name", ""))
-                .category((String) data.getOrDefault("category", "Other"))
-                .level((String) data.getOrDefault("level", "Intermediate"))
-                .description((String) data.getOrDefault("description", ""))
+                .name(rawName)
+                .category(rawCategory)
+                .level(rawLevel.isEmpty() ? "Intermediate" : rawLevel)
+                .description(rawDescription)
                 .build();
     }
 }

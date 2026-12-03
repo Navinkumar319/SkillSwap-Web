@@ -29,15 +29,15 @@ import SettingsPage from './pages/dashboard/SettingsPage'
 import { lazy, Suspense } from 'react'
 import { PageLoader } from './components/common/LoadingSpinner'
 
-const SkillsPage = lazy(() => import('./pages/dashboard/SkillsPage'))
 const MaterialsPage = lazy(() => import('./pages/dashboard/MaterialsPage'))
 const DiscoverPage = lazy(() => import('./pages/dashboard/DiscoverPage'))
 const AiAssistantPage = lazy(() => import('./pages/dashboard/AiAssistantPage'))
-const SavedAiChatsPage = lazy(() => import('./pages/dashboard/SavedAiChatsPage'))
 const ConnectionsPage = lazy(() => import('./pages/dashboard/ConnectionsPage'))
 const CalendarPage = lazy(() => import('./pages/dashboard/CalendarPage'))
 const ReviewsPage = lazy(() => import('./pages/dashboard/ReviewsPage'))
 const PublicProfilePage = lazy(() => import('./pages/dashboard/PublicProfilePage'))
+const TermsPage = lazy(() => import('./pages/TermsPage'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 
 export default function App() {
   return (
@@ -51,6 +51,8 @@ export default function App() {
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
 
                 {/* Protected: Onboarding */}
                 <Route path="/onboarding" element={
@@ -68,11 +70,11 @@ export default function App() {
                   <Route index element={<DashboardOverview />} />
                   <Route path="profile" element={<ProfilePage />} />
                   <Route path="profile/:userId" element={<PublicProfilePage />} />
-                  <Route path="skills" element={<SkillsPage />} />
+                  <Route path="skills" element={<Navigate to="/dashboard/profile" replace />} />
                   <Route path="materials" element={<MaterialsPage />} />
                   <Route path="matching" element={<AIMatchingPage />} />
                   <Route path="ai-assistant" element={<AiAssistantPage />} />
-                  <Route path="ai-saved" element={<SavedAiChatsPage />} />
+                  <Route path="ai-saved" element={<AiAssistantPage initialTab="history" />} />
                   <Route path="discover" element={<DiscoverPage />} />
                   <Route path="requests" element={<RequestsPage />} />
                   <Route path="connections" element={<ConnectionsPage />} />

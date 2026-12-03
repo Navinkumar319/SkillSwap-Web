@@ -20,16 +20,16 @@ function BadgeCard({ badge }) {
         </div>
       )}
 
-      <div className="text-center space-y-3 py-2">
-        <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center ${
+      <div className="text-center space-y-2.5 py-1">
+        <div className={`w-12 h-12 rounded-xl mx-auto flex items-center justify-center ${
           badge.earned
             ? 'bg-gradient-to-br from-brand-primary to-brand-accent shadow-brand'
             : 'bg-gray-100 dark:bg-white/10'
         }`}>
           {badge.earned ? (
-            <IconComponent size={28} className="text-white" />
+            <IconComponent size={22} className="text-white" />
           ) : (
-            <Lock size={22} className="text-brand-muted" />
+            <Lock size={18} className="text-brand-muted" />
           )}
         </div>
 
@@ -96,14 +96,14 @@ export default function AchievementsPage() {
   }, [])
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold text-brand-text dark:text-white">Achievements</h1>
-        <p className="text-brand-muted mt-1">Track your learning milestones and earned rewards.</p>
+        <h1 className="text-xl sm:text-2xl font-extrabold text-brand-text dark:text-white">Achievements</h1>
+        <p className="text-sm text-brand-muted mt-0.5">Track your learning milestones and earned rewards.</p>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
         {[
           { label: 'Total XP', value: user?.xp || 0, icon: Zap, color: 'text-brand-primary bg-brand-primary/10' },
           { label: 'Current Level', value: `Lv. ${level}`, icon: Trophy, color: 'text-yellow-500 bg-yellow-500/10' },
@@ -112,15 +112,15 @@ export default function AchievementsPage() {
         ].map(({ label, value, icon: Icon, color }, i) => (
           <motion.div
             key={label}
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-            className="card text-center"
+            transition={{ delay: i * 0.08 }}
+            className="card p-4 text-center"
           >
-            <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mx-auto mb-2`}>
-              <Icon size={18} />
+            <div className={`w-9 h-9 rounded-xl ${color} flex items-center justify-center mx-auto mb-2`}>
+              <Icon size={16} />
             </div>
-            <p className="text-xl font-black text-brand-text dark:text-white">{value}</p>
+            <p className="text-lg sm:text-xl font-black text-brand-text dark:text-white">{value}</p>
             <p className="text-xs text-brand-muted mt-0.5">{label}</p>
           </motion.div>
         ))}
@@ -128,17 +128,17 @@ export default function AchievementsPage() {
 
       {/* Level progress */}
       <div className="card">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-2.5">
           <div>
-            <h3 className="font-bold text-brand-text dark:text-white">Level {level} Progress</h3>
-            <p className="text-sm text-brand-muted">{500 - ((user?.xp || 0) % 500)} XP to reach Level {level + 1}</p>
+            <h3 className="font-bold text-sm sm:text-base text-brand-text dark:text-white">Level {level} Progress</h3>
+            <p className="text-xs sm:text-sm text-brand-muted">{500 - ((user?.xp || 0) % 500)} XP to reach Level {level + 1}</p>
           </div>
           <div className="text-right">
-            <span className="text-2xl font-black text-brand-primary">{(user?.xp || 0) % 500}</span>
-            <span className="text-brand-muted text-sm">/500 XP</span>
+            <span className="text-xl font-black text-brand-primary">{(user?.xp || 0) % 500}</span>
+            <span className="text-brand-muted text-xs">/500 XP</span>
           </div>
         </div>
-        <div className="xp-bar h-3">
+        <div className="xp-bar h-2.5">
           <motion.div
             className="xp-bar-fill h-full"
             initial={{ width: 0 }}
@@ -150,11 +150,11 @@ export default function AchievementsPage() {
 
       {/* Badges */}
       <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-bold text-lg text-brand-text dark:text-white">Achievement Badges</h2>
-          <span className="text-sm text-brand-muted">{earned.length} of {badges.length} earned</span>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-bold text-base sm:text-lg text-brand-text dark:text-white">Achievement Badges</h2>
+          <span className="text-xs sm:text-sm text-brand-muted">{earned.length} of {badges.length} earned</span>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
           {badges.map((badge, i) => (
             <motion.div
               key={badge.id}

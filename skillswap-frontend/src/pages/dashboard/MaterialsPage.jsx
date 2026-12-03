@@ -2,11 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   FileText, Plus, Search, Download, ExternalLink, Trash2,
-  BookOpen, Upload, X, Eye, Link2, Video, Code2, StickyNote
+  BookOpen, Upload, X, Eye, Link2, Video, Code2, StickyNote, Globe, Users
 } from 'lucide-react'
 import { materialService } from '../../services/authService'
 import { useAuth } from '../../context/AuthContext'
 import Avatar from '../../components/common/Avatar'
+import ConfirmDialog from '../../components/common/ConfirmDialog'
 import { SkeletonCard } from '../../components/common/LoadingSpinner'
 import toast from 'react-hot-toast'
 
@@ -43,12 +44,15 @@ export default function MaterialsPage() {
   const [submitting, setSubmitting] = useState(false)
   const [downloadingId, setDownloadingId] = useState(null)
   const [previewMaterial, setPreviewMaterial] = useState(null)
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   const [form, setForm] = useState({
     title: '',
     skillName: '',
     category: 'Programming',
     materialType: 'Notes',
+    visibility: 'EVERYONE',
     description: '',
     resourceUrl: '',
     notesContent: '',
@@ -105,6 +109,7 @@ export default function MaterialsPage() {
       fd.append('skillName', form.skillName.trim())
       fd.append('category', form.category)
       fd.append('materialType', form.materialType)
+      fd.append('visibility', form.visibility)
       fd.append('description', form.description.trim())
       fd.append('resourceUrl', form.resourceUrl.trim())
       fd.append('notesContent', form.notesContent.trim())
@@ -117,6 +122,7 @@ export default function MaterialsPage() {
         skillName: '',
         category: 'Programming',
         materialType: 'Notes',
+        visibility: 'EVERYONE',
         description: '',
         resourceUrl: '',
         notesContent: '',
@@ -165,13 +171,18 @@ export default function MaterialsPage() {
     } catch {}
   }
 
-  const handleDelete = async (id) => {
+  const handleConfirmDelete = async () => {
+    if (!confirmDelete) return
+    setDeleting(true)
     try {
-      await materialService.deleteMaterial(id)
-      setMaterials(prev => prev.filter(m => m.id !== id))
+      await materialService.deleteMaterial(confirmDelete.id)
+      setMaterials(prev => prev.filter(m => m.id !== confirmDelete.id))
       toast.success('Material deleted')
+      setConfirmDelete(null)
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to delete material')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -281,6 +292,51 @@ export default function MaterialsPage() {
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-brand-muted mb-1.5">Who Can See This Material?</label>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setForm(p => ({ ...p, visibility: 'EVERYONE' }))}
+                  className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                    form.visibility === 'EVERYONE'
+                      ? 'border-brand-primary bg-brand-primary/10 text-brand-primary'
+                      : 'border-gray-200 dark:border-white/10 text-brand-muted hover:border-brand-primary/40'
+                  }`}
+                >
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                    form.visibility === 'EVERYONE' ? 'bg-brand-primary text-white' : 'bg-brand-light dark:bg-white/5'
+                  }`}>
+                    <Globe size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-brand-text dark:text-white">Everyone (Discover People)</p>
+                    <p className="text-[11px] text-brand-muted truncate">Visible to all SkillSwap learners</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setForm(p => ({ ...p, visibility: 'CONNECTIONS' }))}
+                  className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                    form.visibility === 'CONNECTIONS'
+                      ? 'border-brand-primary bg-brand-primary/10 text-brand-primary'
+                      : 'border-gray-200 dark:border-white/10 text-brand-muted hover:border-brand-primary/40'
+                  }`}
+                >
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                    form.visibility === 'CONNECTIONS' ? 'bg-brand-primary text-white' : 'bg-brand-light dark:bg-white/5'
+                  }`}>
+                    <Users size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-brand-text dark:text-white">Connections Only</p>
+                    <p className="text-[11px] text-brand-muted truncate">Visible only to connected people</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <div className="flex items-center gap-3 flex-wrap">
                 <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-dashed border-brand-primary/40 text-brand-primary text-xs font-semibold cursor-pointer hover:bg-brand-primary/5 transition-colors">
@@ -388,10 +444,21 @@ export default function MaterialsPage() {
                     {m.materialType || 'Notes'}
                   </span>
                   <div className="flex items-center gap-2">
+                    <span
+                      title={m.visibility === 'CONNECTIONS' ? 'Connections Only' : 'Visible to Everyone'}
+                      className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                        m.visibility === 'CONNECTIONS'
+                          ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                          : 'bg-gray-100 dark:bg-white/5 text-brand-muted'
+                      }`}
+                    >
+                      {m.visibility === 'CONNECTIONS' ? <Users size={11} /> : <Globe size={11} />}
+                      {m.visibility === 'CONNECTIONS' ? 'Connections' : 'Everyone'}
+                    </span>
                     <span className="text-xs text-brand-muted">{m.category}</span>
                     {m.authorId === user?.id && (
                       <button
-                        onClick={() => handleDelete(m.id)}
+                        onClick={() => setConfirmDelete(m)}
                         title="Delete material"
                         className="p-1 text-brand-muted hover:text-red-500 transition-colors"
                       >
@@ -502,6 +569,16 @@ export default function MaterialsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        title="Delete Material?"
+        message={`Are you sure you want to delete "${confirmDelete?.title || 'this material'}"? This action cannot be undone.`}
+        confirmText="Delete Material"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   )
 }

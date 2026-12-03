@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { CheckCircle, XCircle, Clock, Send, Inbox, MessageSquare } from 'lucide-react'
 import { requestService } from '../../services/authService'
 import Avatar from '../../components/common/Avatar'
+import ConfirmDialog from '../../components/common/ConfirmDialog'
 import { SkeletonCard } from '../../components/common/LoadingSpinner'
 import toast from 'react-hot-toast'
 import { formatDistanceToNow } from 'date-fns'
@@ -132,12 +133,22 @@ export default function RequestsPage() {
     } catch { toast.error('Failed to decline request') }
   }
 
-  const handleCancel = async (id) => {
+  const [confirmCancel, setConfirmCancel] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
+
+  const handleConfirmCancel = async () => {
+    if (!confirmCancel) return
+    setCancelling(true)
     try {
-      await requestService.cancelRequest(id)
-      setOutgoing(prev => prev.filter(r => r.id !== id))
+      await requestService.cancelRequest(confirmCancel.id)
+      setOutgoing(prev => prev.filter(r => r.id !== confirmCancel.id))
       toast.success('Request cancelled.')
-    } catch { toast.error('Failed to cancel request') }
+      setConfirmCancel(null)
+    } catch {
+      toast.error('Failed to cancel request')
+    } finally {
+      setCancelling(false)
+    }
   }
 
   const pendingIncoming = incoming.filter(r => (r.status || '').toLowerCase() === 'pending').length
@@ -197,13 +208,24 @@ export default function RequestsPage() {
                   type={tab}
                   onAccept={handleAccept}
                   onDecline={handleDecline}
-                  onCancel={handleCancel}
+                  onCancel={() => setConfirmCancel(req)}
                 />
               ))}
             </div>
           )}
         </AnimatePresence>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmCancel)}
+        title="Cancel Learning Request?"
+        message={`Are you sure you want to cancel your request to ${confirmCancel?.to?.fullName || 'this user'}?`}
+        confirmText="Cancel Request"
+        cancelText="Keep"
+        loading={cancelling}
+        onConfirm={handleConfirmCancel}
+        onCancel={() => setConfirmCancel(null)}
+      />
     </div>
   )
 }

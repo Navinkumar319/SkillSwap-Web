@@ -163,12 +163,17 @@ public class UserService {
     private List<User.Skill> convertSkills(List<Map<String, Object>> skillMaps) {
         List<User.Skill> skills = new ArrayList<>();
         for (Map<String, Object> sm : skillMaps) {
+            String name = sm.get("name") != null ? String.valueOf(sm.get("name")).trim() : "";
+            if (name.isEmpty()) continue;
+            String category = sm.get("category") != null ? String.valueOf(sm.get("category")).trim() : "";
+            String level = sm.get("level") != null ? String.valueOf(sm.get("level")).trim() : "Intermediate";
+            String description = sm.get("description") != null ? String.valueOf(sm.get("description")).trim() : "";
             skills.add(User.Skill.builder()
                     .id(UUID.randomUUID().toString())
-                    .name((String) sm.getOrDefault("name", ""))
-                    .category((String) sm.getOrDefault("category", "Other"))
-                    .level((String) sm.getOrDefault("level", "Intermediate"))
-                    .description((String) sm.getOrDefault("description", ""))
+                    .name(name)
+                    .category(category)
+                    .level(level.isEmpty() ? "Intermediate" : level)
+                    .description(description)
                     .build());
         }
         return skills;

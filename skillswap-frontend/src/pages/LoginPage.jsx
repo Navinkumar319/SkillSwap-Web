@@ -137,13 +137,6 @@ export default function LoginPage() {
                 />
                 <span className="text-sm text-brand-muted dark:text-white/70">Remember me</span>
               </label>
-              <button
-                type="button"
-                onClick={() => setForm({ email: 'demo@skillswap.io', password: 'Demo@1234' })}
-                className="text-xs font-medium text-brand-primary dark:text-brand-secondary hover:underline"
-              >
-                Use Demo Account
-              </button>
             </div>
 
             <motion.button

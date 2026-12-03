@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 
 const COLORS = [
   'from-purple-500 to-pink-500',
@@ -31,21 +31,32 @@ export default function Avatar({ user, size = 'md', className = '' }) {
   const sizeClass = sizes[size] || sizes.md
   const name = user?.fullName || user?.name || ''
   const avatarUrl = user?.avatarUrl || user?.profilePhoto
+  const [imgError, setImgError] = useState(false)
 
-  if (avatarUrl) {
+  useEffect(() => {
+    setImgError(false)
+  }, [avatarUrl])
+
+  if (avatarUrl && !imgError) {
     return (
-      <img
-        src={avatarUrl}
-        alt={name}
-        className={`${sizeClass} rounded-full object-cover ring-2 ring-white/10 ${className}`}
-        onError={(e) => { e.target.style.display = 'none' }}
-      />
+      <div
+        className={`${sizeClass} relative flex items-center justify-center rounded-full overflow-hidden flex-shrink-0 aspect-square bg-brand-primary/5 ring-1 ring-black/10 dark:ring-white/20 ${className}`}
+      >
+        <img
+          src={avatarUrl}
+          alt={name || 'User avatar'}
+          decoding="async"
+          onError={() => setImgError(true)}
+          style={{ backfaceVisibility: 'hidden', transform: 'translateZ(0)' }}
+          className="w-full h-full object-cover object-center block select-none"
+        />
+      </div>
     )
   }
 
   return (
     <div
-      className={`${sizeClass} rounded-full bg-gradient-to-br ${getColor(name)} flex items-center justify-center font-bold text-white flex-shrink-0 ${className}`}
+      className={`${sizeClass} rounded-full aspect-square bg-gradient-to-br ${getColor(name)} flex items-center justify-center font-bold text-white flex-shrink-0 ring-1 ring-black/5 dark:ring-white/10 ${className}`}
     >
       {getInitials(name)}
     </div>

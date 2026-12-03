@@ -85,30 +85,30 @@ export default function LeaderboardPage() {
         <>
           {podium.length > 0 && (
             <div className="card">
-              <div className="flex items-end justify-center gap-4 py-4">
+              <div className="flex items-end justify-center gap-4 py-2">
                 {[podium[1], podium[0], podium[2]].map((entry, i) => {
-                  const heights = ['h-20', 'h-28', 'h-16']
+                  const heights = ['h-16', 'h-24', 'h-12']
                   const actual = i === 0 ? 2 : i === 1 ? 1 : 3
                   const color = i === 0 ? 'bg-gray-400' : i === 1 ? 'bg-yellow-400' : 'bg-orange-400'
                   if (!entry) return null
                   return (
                     <motion.div
                       key={entry.userId || entry.rank}
-                      initial={{ opacity: 0, y: 30 }}
+                      initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.15 }}
-                      className="flex flex-col items-center gap-2"
+                      transition={{ delay: i * 0.12 }}
+                      className="flex flex-col items-center gap-1.5"
                     >
-                      <Avatar user={entry.userObj} size="lg" />
-                      <p className="text-sm font-bold text-brand-text dark:text-white text-center">
+                      <Avatar user={entry.userObj} size="md" />
+                      <p className="text-xs sm:text-sm font-bold text-brand-text dark:text-white text-center">
                         {(entry.userObj.fullName || '').split(' ')[0]}
                       </p>
                       <div className="flex items-center gap-1">
                         <Zap size={12} className="text-brand-primary" />
                         <span className="text-xs font-semibold text-brand-primary">{entry.xp} XP</span>
                       </div>
-                      <div className={`${heights[i]} w-16 ${color} rounded-t-xl flex items-start justify-center pt-2`}>
-                        <span className="text-white font-black text-lg">{actual}</span>
+                      <div className={`${heights[i]} w-14 sm:w-16 ${color} rounded-t-xl flex items-start justify-center pt-1.5`}>
+                        <span className="text-white font-black text-base">{actual}</span>
                       </div>
                     </motion.div>
                   )

@@ -86,10 +86,10 @@ export default function ReviewsPage() {
         </button>
       </div>
 
-      <div className="card flex items-center gap-6">
-        <div className="text-center">
-          <p className="text-5xl font-black text-brand-text dark:text-white">{avgRating.toFixed(1)}</p>
-          <StarRating value={Math.round(avgRating)} readonly />
+      <div className="card flex items-center gap-5">
+        <div className="text-center min-w-[84px]">
+          <p className="text-3xl sm:text-4xl font-black text-brand-text dark:text-white">{avgRating.toFixed(1)}</p>
+          <StarRating value={Math.round(avgRating)} readonly size={16} />
           <p className="text-xs text-brand-muted mt-1">{reviews.length} reviews</p>
         </div>
         <div className="flex-1 space-y-1.5">

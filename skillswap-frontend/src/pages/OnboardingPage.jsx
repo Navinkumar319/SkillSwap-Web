@@ -1,9 +1,9 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { User, BookOpen, Lightbulb, Clock, CheckCircle, ArrowRight, ArrowLeft, Plus, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { userService } from '../services/authService'
+import { userService, skillService } from '../services/authService'
 import Logo from '../components/common/Logo'
 import toast from 'react-hot-toast'
 
@@ -15,7 +15,6 @@ const STEPS = [
   { id: 5, title: 'Complete!', icon: CheckCircle, desc: "You're all set" },
 ]
 
-const SKILL_CATEGORIES = ['Programming', 'Design', 'Business', 'Marketing', 'Data Science', 'Communication', 'Languages', 'Music', 'Arts', 'Other']
 const PROFICIENCY_LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Expert']
 const SESSION_DURATIONS = ['30 minutes', '1 hour', '1.5 hours', '2 hours', 'Flexible']
 const COMM_METHODS = ['Video Call', 'Chat', 'Both']
@@ -37,8 +36,15 @@ export default function OnboardingPage() {
 
   const [teachSkills, setTeachSkills] = useState([])
   const [learnSkills, setLearnSkills] = useState([])
+  const [categorySuggestions, setCategorySuggestions] = useState([])
   const [newTeach, setNewTeach] = useState({ category: '', name: '', level: 'Intermediate', description: '' })
-  const [newLearn, setNewLearn] = useState({ name: '', level: 'Beginner', goal: '' })
+  const [newLearn, setNewLearn] = useState({ category: '', name: '', level: 'Beginner', goal: '' })
+
+  useEffect(() => {
+    skillService.getCategories()
+      .then(res => setCategorySuggestions(Array.isArray(res.data) ? res.data.filter(Boolean) : []))
+      .catch(() => {})
+  }, [])
 
   const [preferences, setPreferences] = useState({
     onlineAvailability: true,
@@ -52,15 +58,17 @@ export default function OnboardingPage() {
   const handleBack = () => setStep(s => Math.max(s - 1, 1))
 
   const addTeachSkill = () => {
-    if (!newTeach.name || !newTeach.category) { toast.error('Enter skill name and category'); return }
-    setTeachSkills(p => [...p, { ...newTeach, id: Date.now() }])
+    const cleanName = newTeach.name.trim()
+    if (!cleanName) { toast.error('Enter a skill name'); return }
+    setTeachSkills(p => [...p, { ...newTeach, name: cleanName, category: newTeach.category.trim(), id: Date.now() }])
     setNewTeach({ category: '', name: '', level: 'Intermediate', description: '' })
   }
 
   const addLearnSkill = () => {
-    if (!newLearn.name) { toast.error('Enter a skill name'); return }
-    setLearnSkills(p => [...p, { ...newLearn, id: Date.now() }])
-    setNewLearn({ name: '', level: 'Beginner', goal: '' })
+    const cleanName = newLearn.name.trim()
+    if (!cleanName) { toast.error('Enter a skill name'); return }
+    setLearnSkills(p => [...p, { ...newLearn, name: cleanName, category: newLearn.category.trim(), id: Date.now() }])
+    setNewLearn({ category: '', name: '', level: 'Beginner', goal: '' })
   }
 
   const handleComplete = async () => {
@@ -183,17 +191,23 @@ export default function OnboardingPage() {
                     <h3 className="text-lg font-bold text-brand-text dark:text-white">Add a Skill You Can Teach</h3>
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-brand-text dark:text-white/80 mb-1.5">Category</label>
-                        <select value={newTeach.category} onChange={e => setNewTeach(p => ({ ...p, category: e.target.value }))} className="input-field">
-                          <option value="">Select category</option>
-                          {SKILL_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                        </select>
+                        <label className="block text-sm font-medium text-brand-text dark:text-white/80 mb-1.5">Skill Name *</label>
+                        <input value={newTeach.name} onChange={e => setNewTeach(p => ({ ...p, name: e.target.value }))} placeholder="Type any skill you can teach" className="input-field" />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-brand-text dark:text-white/80 mb-1.5">Skill Name</label>
-                        <input value={newTeach.name} onChange={e => setNewTeach(p => ({ ...p, name: e.target.value }))} placeholder="e.g. React.js" className="input-field" />
+                        <label className="block text-sm font-medium text-brand-text dark:text-white/80 mb-1.5">Category (Optional)</label>
+                        <input
+                          list="onboarding-skill-categories"
+                          value={newTeach.category}
+                          onChange={e => setNewTeach(p => ({ ...p, category: e.target.value }))}
+                          placeholder="Type or pick a category"
+                          className="input-field"
+                        />
                       </div>
                     </div>
+                    <datalist id="onboarding-skill-categories">
+                      {categorySuggestions.map(c => <option key={c} value={c} />)}
+                    </datalist>
                     <div>
                       <label className="block text-sm font-medium text-brand-text dark:text-white/80 mb-2">Your Proficiency Level</label>
                       <div className="flex flex-wrap gap-2">
@@ -238,10 +252,20 @@ export default function OnboardingPage() {
                 <div className="space-y-5">
                   <div className="card space-y-5">
                     <h3 className="text-lg font-bold text-brand-text dark:text-white">What Do You Want to Learn?</h3>
-                    <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="grid sm:grid-cols-3 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-brand-text dark:text-white/80 mb-1.5">Skill Name</label>
-                        <input value={newLearn.name} onChange={e => setNewLearn(p => ({ ...p, name: e.target.value }))} placeholder="e.g. UI/UX Design" className="input-field" />
+                        <label className="block text-sm font-medium text-brand-text dark:text-white/80 mb-1.5">Skill Name *</label>
+                        <input value={newLearn.name} onChange={e => setNewLearn(p => ({ ...p, name: e.target.value }))} placeholder="Type any skill to learn" className="input-field" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-brand-text dark:text-white/80 mb-1.5">Category (Optional)</label>
+                        <input
+                          list="onboarding-skill-categories"
+                          value={newLearn.category}
+                          onChange={e => setNewLearn(p => ({ ...p, category: e.target.value }))}
+                          placeholder="Type or pick a category"
+                          className="input-field"
+                        />
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-brand-text dark:text-white/80 mb-1.5">Desired Level</label>

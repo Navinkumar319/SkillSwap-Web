@@ -1,8 +1,10 @@
 package com.skillswap.controller;
 
 import com.skillswap.exception.AppException;
+import com.skillswap.model.Connection;
 import com.skillswap.model.StudyMaterial;
 import com.skillswap.model.User;
+import com.skillswap.repository.ConnectionRepository;
 import com.skillswap.repository.StudyMaterialRepository;
 import com.skillswap.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +28,7 @@ public class MaterialController {
 
     private final StudyMaterialRepository materialRepository;
     private final UserRepository userRepository;
+    private final ConnectionRepository connectionRepository;
 
     @GetMapping
     public ResponseEntity<List<Map<String, Object>>> getMaterials(
@@ -38,10 +41,13 @@ public class MaterialController {
                 ? materialRepository.findByAuthorIdOrderByCreatedAtDesc(user.getId())
                 : materialRepository.findAllByOrderByCreatedAtDesc();
 
+        Set<String> connectedIds = mine ? Collections.emptySet() : getConnectedUserIds(user.getId());
+
         String q = query.trim().toLowerCase();
         String cat = category.trim().toLowerCase();
 
         List<Map<String, Object>> result = materials.stream()
+                .filter(m -> canView(m, user.getId(), connectedIds))
                 .filter(m -> q.isEmpty()
                         || containsIgnoreCase(m.getTitle(), q)
                         || containsIgnoreCase(m.getSkillName(), q)
@@ -63,6 +69,7 @@ public class MaterialController {
             @RequestParam(required = false, defaultValue = "") String skillName,
             @RequestParam(required = false, defaultValue = "Programming") String category,
             @RequestParam(required = false, defaultValue = "Notes") String materialType,
+            @RequestParam(required = false, defaultValue = "EVERYONE") String visibility,
             @RequestParam(required = false, defaultValue = "") String resourceUrl,
             @RequestParam(required = false, defaultValue = "") String notesContent,
             @RequestPart(value = "file", required = false) MultipartFile file) throws IOException {
@@ -101,6 +108,7 @@ public class MaterialController {
                 .skillName(skillName != null ? skillName.trim() : "")
                 .category(category != null && !category.isBlank() ? category.trim() : "Programming")
                 .materialType(materialType != null && !materialType.isBlank() ? materialType.trim() : "Notes")
+                .visibility(normalizeVisibility(visibility))
                 .resourceUrl(cleanUrl)
                 .notesContent(cleanNotes)
                 .fileName(fileName)
@@ -115,9 +123,17 @@ public class MaterialController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> getMaterialDetail(@PathVariable String id) {
+    public ResponseEntity<Map<String, Object>> getMaterialDetail(
+            @AuthenticationPrincipal User user,
+            @PathVariable String id) {
         StudyMaterial material = materialRepository.findById(id)
                 .orElseThrow(() -> new AppException("Material not found", HttpStatus.NOT_FOUND));
+
+        if ("CONNECTIONS".equalsIgnoreCase(material.getVisibility())
+                && !user.getId().equals(material.getAuthorId())
+                && !connectionRepository.existsByUserIds(user.getId(), material.getAuthorId())) {
+            throw new AppException("This material is visible to connections only", HttpStatus.FORBIDDEN);
+        }
 
         material.setDownloads(material.getDownloads() + 1);
         materialRepository.save(material);
@@ -151,6 +167,7 @@ public class MaterialController {
         map.put("skillName", m.getSkillName());
         map.put("category", m.getCategory());
         map.put("materialType", m.getMaterialType());
+        map.put("visibility", normalizeVisibility(m.getVisibility()));
         map.put("resourceUrl", m.getResourceUrl());
         map.put("notesContent", m.getNotesContent());
         map.put("fileName", m.getFileName());
@@ -162,6 +179,27 @@ public class MaterialController {
         map.put("downloads", m.getDownloads());
         map.put("createdAt", m.getCreatedAt());
         return map;
+    }
+
+    private Set<String> getConnectedUserIds(String userId) {
+        List<Connection> connections = connectionRepository.findByUserId(userId);
+        return connections.stream()
+                .map(conn -> conn.getUserId1().equals(userId) ? conn.getUserId2() : conn.getUserId1())
+                .collect(Collectors.toSet());
+    }
+
+    private boolean canView(StudyMaterial m, String viewerId, Set<String> connectedIds) {
+        if (!"CONNECTIONS".equalsIgnoreCase(m.getVisibility())) {
+            return true;
+        }
+        return viewerId.equals(m.getAuthorId()) || connectedIds.contains(m.getAuthorId());
+    }
+
+    private String normalizeVisibility(String raw) {
+        if (raw != null && "CONNECTIONS".equalsIgnoreCase(raw.trim())) {
+            return "CONNECTIONS";
+        }
+        return "EVERYONE";
     }
 
     private boolean containsIgnoreCase(String value, String q) {

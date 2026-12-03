@@ -28,13 +28,18 @@ export default function DashboardLayout() {
               className="fixed inset-0 bg-black/50 z-30 md:hidden"
             />
             <motion.div
-              initial={{ x: -260 }}
+              initial={{ x: -240 }}
               animate={{ x: 0 }}
-              exit={{ x: -260 }}
+              exit={{ x: -240 }}
               transition={{ type: 'spring', stiffness: 400, damping: 35 }}
               className="fixed left-0 top-0 bottom-0 z-40 md:hidden"
             >
-              <Sidebar collapsed={false} onToggle={() => setMobileMenuOpen(false)} />
+              <Sidebar
+                collapsed={false}
+                isMobile
+                onToggle={() => setMobileMenuOpen(false)}
+                onNavigate={() => setMobileMenuOpen(false)}
+              />
             </motion.div>
           </>
         )}
@@ -49,7 +54,7 @@ export default function DashboardLayout() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto w-full"
+            className="p-4 sm:p-5 lg:p-6 max-w-6xl mx-auto w-full"
           >
             <Outlet />
           </motion.div>
