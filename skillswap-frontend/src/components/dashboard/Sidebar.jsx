@@ -118,9 +118,19 @@ export default function Sidebar({ collapsed, onToggle, isMobile = false, onNavig
 
   const hideTooltip = () => setTooltip(null)
 
-  const handleLinkClick = () => {
+  const handleLinkClick = (e, targetPath) => {
     hideTooltip()
-    onNavigate?.()
+    if (isMobile) {
+      const sameRoute = location.pathname === targetPath
+      if (sameRoute) {
+        e.preventDefault()
+        onNavigate?.(false)
+      } else {
+        onNavigate?.(true)
+      }
+      return
+    }
+    onNavigate?.(false)
   }
 
   return (
@@ -168,7 +178,8 @@ export default function Sidebar({ collapsed, onToggle, isMobile = false, onNavig
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  onClick={handleLinkClick}
+                  replace={isMobile}
+                  onClick={e => handleLinkClick(e, item.to)}
                   onMouseEnter={e => showTooltip(e, item.label)}
                   onMouseLeave={hideTooltip}
                   aria-label={item.label}
@@ -234,7 +245,8 @@ export default function Sidebar({ collapsed, onToggle, isMobile = false, onNavig
                             <NavLink
                               key={child.to}
                               to={child.to}
-                              onClick={handleLinkClick}
+                              replace={isMobile}
+                              onClick={e => handleLinkClick(e, child.to)}
                               className={({ isActive }) =>
                                 `sidebar-link py-1.5 px-2.5 text-[12.5px] ${isActive ? 'active' : ''}`
                               }
