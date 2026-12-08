@@ -122,7 +122,7 @@ export default function RegisterPage() {
             <Link to="/" className="inline-block mb-3">
               <Logo size="md" />
             </Link>
-            <h1 className="text-2xl font-extrabold text-[#20243A] dark:text-white">Create Your Account</h1>c:\Users\pugal.LAPTOP-QNMA2UGH\AppData\Local\Packages\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\LocalState\sessions\4C899906ACEF9E23F93DC7C3255139AF09CC2A30\transfers\2026-49\WhatsApp Image 2026-12-04 at 10.28.19 AM.jpegc:\Users\pugal.LAPTOP-QNMA2UGH\AppData\Local\Packages\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\LocalState\sessions\4C899906ACEF9E23F93DC7C3255139AF09CC2A30\transfers\2026-49\WhatsApp Image 2026-12-04 at 10.28.19 AM.jpeg
+            <h1 className="text-2xl font-extrabold text-[#20243A] dark:text-white">Create Your Account</h1>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3" autoComplete="on">
